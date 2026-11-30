@@ -42,8 +42,8 @@ void* make_Plugin_BC4_S()
 
 CMP_BC15Options g_BC4Encode;
 
-#define GPU_OCL_BC4_COMPUTEFILE "./plugins/Compute/BC4_Encode_kernel.cpp"
-#define GPU_DXC_BC4_COMPUTEFILE "./plugins/Compute/BC4_Encode_kernel.hlsl"
+#define GPU_OCL_BC4_COMPUTEFILE "./compressonator/plugins/Compute/BC4_Encode_kernel.cpp"
+#define GPU_DXC_BC4_COMPUTEFILE "./compressonator/plugins/Compute/BC4_Encode_kernel.hlsl"
 
 extern void CompressBlockBC4_Internal(const CMP_Vec4uc                  srcBlockTemp[16],
                                       CMP_GLOBAL CGU_UINT32             compressedBlock[2],

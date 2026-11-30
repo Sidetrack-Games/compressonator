@@ -28,6 +28,6 @@ set_target_properties(framework_example4
 
 
 # ToDo WIP to add pipeline dlls in proper folders, users will have to add manually as instructed in documentation
-if (EXISTS "./plugins")
+if (EXISTS "./compressonator/plugins")
     include(CopyFiles.cmake)
 endif()

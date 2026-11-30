@@ -42,9 +42,9 @@ void* make_Plugin_BC6H_SF()
 
 using namespace BC6H_FILE;
 
-#define GPU_OCL_BC6H_COMPUTEFILE "./plugins/Compute/BC6_Encode_kernel.cpp"
-#define GPU_DXC_BC6H_COMPUTEFILE "./plugins/Compute/BC6_Encode_kernel.hlsl"
-// ToDo #define VULKAN_BC6H_COMPUTEFILE     "./plugins/Compute/BC6.spv"
+#define GPU_OCL_BC6H_COMPUTEFILE "./compressonator/plugins/Compute/BC6_Encode_kernel.cpp"
+#define GPU_DXC_BC6H_COMPUTEFILE "./compressonator/plugins/Compute/BC6_Encode_kernel.hlsl"
+// ToDo #define VULKAN_BC6H_COMPUTEFILE     "./compressonator/plugins/Compute/BC6.spv"
 
 extern void CompressBlockBC6_Internal(CMP_GLOBAL unsigned char*     outdata,
                                       CGU_UINT32                    destIdx,

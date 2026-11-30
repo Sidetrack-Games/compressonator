@@ -477,7 +477,7 @@ TEST_CASE("JoinPath_OnlyP0Slash", "[fileio]")
 
 TEST_CASE("FindFile", "[fileio]")
 {
-    const std::vector<std::string> paths    = {"./images", "./plugins", "./projects", "./resources", "./test_data"};
+    const std::vector<std::string> paths    = {"./images", "./compressonator/plugins", "./projects", "./resources", "./test_data"};
     std::string                    filepath = "/mipmap_128x512.png";
     std::string                    result   = CMP_FindFile(paths, filepath);
     REQUIRE(result == "./test_data/mipmap_128x512.png");
@@ -485,7 +485,7 @@ TEST_CASE("FindFile", "[fileio]")
 
 TEST_CASE("FindFile_FileDoesNotExist", "[fileio]")
 {
-    const std::vector<std::string> paths    = {"./images", "./plugins", "./projects", "./resources", "./test_data"};
+    const std::vector<std::string> paths    = {"./images", "./compressonator/plugins", "./projects", "./resources", "./test_data"};
     std::string                    filepath = "/hello.png";
     std::string                    result   = CMP_FindFile(paths, filepath);
     REQUIRE(result == "");

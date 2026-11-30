@@ -66,8 +66,8 @@ void CMP_BlurPS::OnCreate(
 ) {
     m_pHeaps = pHeaps;
     m_pConstantBufferRing = pConstantBufferRing;
-    m_blurX.OnCreate(pDevice, node, "./plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM, pHeaps, pStaticBufferPool, 1);
-    m_blurY.OnCreate(pDevice, node, "./plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pHeaps, pStaticBufferPool, 1);
+    m_blurX.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM, pHeaps, pStaticBufferPool, 1);
+    m_blurY.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pHeaps, pStaticBufferPool, 1);
 
     m_pHeaps->AllocCBV_SRV_UAVDescriptor(1, &m_tempSRV);
     m_pHeaps->AllocRTVDescriptor(1, &m_tempRTV);

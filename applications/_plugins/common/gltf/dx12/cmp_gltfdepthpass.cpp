@@ -234,8 +234,8 @@ void GltfDepthPass::CreatePipeline(ID3D12Device* pDevice, UINT node, std::vector
         macros.push_back(D3D_SHADER_MACRO{ NULL, NULL });
 
         ID3DBlob *pError;
-        D3DCompileFromFile(L"./plugins/shaders/Shadows.hlsl", macros.data(), nullptr, "mainVS", "vs_5_0", 0, 0, &pBlobShaderVert, &pError);
-        D3DCompileFromFile(L"./plugins/shaders/Shadows.hlsl", macros.data(), nullptr, "mainPS", "ps_5_0", 0, 0, &pBlobShaderPixel, &pError);
+        D3DCompileFromFile(L"./compressonator/plugins/shaders/Shadows.hlsl", macros.data(), nullptr, "mainVS", "vs_5_0", 0, 0, &pBlobShaderVert, &pError);
+        D3DCompileFromFile(L"./compressonator/plugins/shaders/Shadows.hlsl", macros.data(), nullptr, "mainPS", "ps_5_0", 0, 0, &pBlobShaderPixel, &pError);
         if (pError != NULL) {
             char *msg = (char *)pError->GetBufferPointer();
             MessageBoxA(0, msg, "", 0);

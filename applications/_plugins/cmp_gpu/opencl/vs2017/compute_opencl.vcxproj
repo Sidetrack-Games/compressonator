@@ -60,58 +60,58 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release_MD|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release_MD|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug_MD|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug_MD_DLL|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug_MD|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug_MD_DLL|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Release_MD_DLL|Win32'">
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Release_MD_DLL|x64'">
-    <PlatformToolset>v142</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
@@ -347,7 +347,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
@@ -355,7 +355,7 @@
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
       <SubSystem>Windows</SubSystem>
       <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Debug\$(Platform)\;$(Compressonator_RootDev)/Build/Debug/$(Platform);..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Debug\$(Platform)\;$(Compressonator_RootDev)/Build/Debug/$(Platform);..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
       <AdditionalDependencies>CMP_Framework_MTd.lib;OpenCL.lib;OpenCL.lib;glew32.lib;OPENGL32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
@@ -368,7 +368,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
@@ -376,7 +376,7 @@
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
       <SubSystem>Windows</SubSystem>
       <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Debug_MD\$(Platform)\;$(Compressonator_RootDev)/Build/$(SolutionName)/$(Configuration)/$(Platform)/;$(Compressonator_RootDev)/../Common/lib/Ext/OpenCL/lib/x86_64;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;../../../../../../Common/lib/Ext/OpenCL/lib/x86_64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Debug_MD\$(Platform)\;$(Compressonator_RootDev)/Build/$(SolutionName)/$(Configuration)/$(Platform)/;$(Compressonator_RootDev)/../Common/lib/Ext/OpenCL/lib/x86_64;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;../../../../../../Common/lib/Ext/OpenCL/lib/x86_64</AdditionalLibraryDirectories>
       <AdditionalDependencies>CMP_Framework_MDd.lib;OpenCL.lib;glew32.lib;OPENGL32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
@@ -389,7 +389,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
@@ -397,7 +397,7 @@
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
       <SubSystem>Windows</SubSystem>
       <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Debug_MD\$(Platform)\;..\..\..\..\..\Build\Debug_MD\$(Platform)\;$(Compressonator_RootDev)/Build/$(SolutionName)/$(Configuration)/$(Platform)/;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Debug_MD\$(Platform)\;..\..\..\..\..\Build\Debug_MD\$(Platform)\;$(Compressonator_RootDev)/Build/$(SolutionName)/$(Configuration)/$(Platform)/;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
       <AdditionalDependencies>CMP_Framework_MDd.lib;OpenCL.lib;glew32.lib;OPENGL32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
@@ -467,7 +467,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
@@ -477,8 +477,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Release\$(Platform)\;$(Compressonator_RootDev)/Build/Release/$(Platform);..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>CMP_Framework_MT.lib;OpenCL.lib;OpenCL.lib;glew32.lib;OPENGL32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Release\$(Platform)\;$(Compressonator_RootDev)/Build/Release/$(Platform);..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>CMP_Framework_MT.lib;OpenCL.lib;OpenCL.lib;OPENGL32.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release_MD|x64'">
@@ -493,7 +493,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
@@ -503,7 +503,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Release_MD\$(Platform)\;$(Compressonator_RootDev)/Build/Release_MD/$(Platform);$(Compressonator_RootDev)\Build\$(SolutionName)\$(Configuration)\$(Platform)\;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Release_MD\$(Platform)\;$(Compressonator_RootDev)/Build/Release_MD/$(Platform);$(Compressonator_RootDev)\Build\$(SolutionName)\$(Configuration)\$(Platform)\;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>CMP_Framework_MD.lib;OpenCL.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
@@ -522,11 +522,11 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release_MD_DLL|x64'">
     <Link>
-      <AdditionalLibraryDirectories>..\..\..\..\..\..\Common\Lib\Ext\OpenCL\lib\x86_64;..\..\..\..\..\Build\Release_MD\$(Platform)\;$(Compressonator_RootDev)/Build/Release_MD/$(Platform);$(Compressonator_RootDev)\Build\$(SolutionName)\$(Configuration)\$(Platform)\;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(Compressonator_RootDev)/thirdparty/opencl/lib/x86_64;..\..\..\..\..\Build\Release_MD\$(Platform)\;$(Compressonator_RootDev)/Build/Release_MD/$(Platform);$(Compressonator_RootDev)\Build\$(SolutionName)\$(Configuration)\$(Platform)\;..\..\..\..\..\..\Common\lib\ext\glew\1.9.0\lib\x64;..\..\..\..\..\..\Common\Lib\Ext\Boost\boost_1_59_0\lib\VC14\x86_64;..\..\..\..\..\..\Common\lib\AMD\APPSDK\3-0\lib\x86_64</AdditionalLibraryDirectories>
       <AdditionalDependencies>CMP_Framework_MD.lib;OpenCL.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;../../../../../../common/lib/ext/opencl/include;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(Compressonator_RootDev)/;$(Compressonator_RootDev)/CMP_Framework/;$(Compressonator_RootDev)/CMP_CompressonatorLib/;$(Compressonator_RootDev)/Applications/_Plugins/Common/;$(Compressonator_RootDev)/Applications/_Libs/CMP_Math/;$(Compressonator_RootDev)/Applications/_Libs/GPU_Decode/;$(Compressonator_RootDev)/CMP_Core/source/;$(Compressonator_RootDev)/CMP_Core/shaders/;$(Compressonator_BOOST);./;../;../../../../../.;../../../../../CMP_Core/source;../../../../../CMP_Core/shaders;../../../../../CMP_Framework;../../../../../CMP_Framework/Common/half;../../../../../CMP_CompressonatorLib/;../../../../../Applications/_Plugins/Common;../../../../../Applications/_Libs/CMP_Math;../../../../../Applications/_Libs/GPU_Decode;$(Compressonator_QT)\include\QtGui;$(Compressonator_QT)\include;$(Compressonator_OPENEXR)\$(SolutionName)\$(Platform)\include\openexr\;$(Compressonator_ILMBASE)\$(SolutionName)\$(Platform)\include\openexr\;$(QTDIR)/include/QtGui/;$(QTDIR)/include/;$(Compressonator_RootDev)/thirdparty/opencl/include</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>

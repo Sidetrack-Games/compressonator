@@ -153,7 +153,7 @@ void CMP_RegisterHostPlugins()
 #ifdef USE_LOSSLESS_COMPRESSION
         g_pluginManager.registerStaticPlugin("ENCODER", "BRLG", (void*)make_Codec_Plugin_BRLG);
 #endif
-        g_pluginManager.getPluginList(".", TRUE);
+        g_pluginManager.getPluginList(DEFAULT_PLUGINLIST_DIR, TRUE);
         HostPluginsRegistered = TRUE;
     }
 }
@@ -510,6 +510,30 @@ CMP_ERROR CMP_API CMP_ProcessTexture(CMP_MipSet* srcMipSet, CMP_MipSet* dstMipSe
 
     dstMipSet->m_nMipLevels = DestMipLevel;
 
+    
+    //------------------------------------------------
+    // Initializing the Host Framework
+    // if it fails revert to CPU version of the codec
+    //------------------------------------------------
+    ComputeOptions options = {0};
+    options.force_rebuild = false;  // set this to true if you want the shader source code  to be allways compiled!
+
+    //===============================================================================
+    // Initalize the  Pipeline that will be used for the codec to run on HPC or GPU
+    //===============================================================================
+    if (CMP_CreateComputeLibrary(srcMipSet, &kernelOptions, &CMips) != CMP_OK)
+    {
+        PrintInfo("Failed to init HOST Lib. CPU will be used for compression\n");
+        return failAndRelease(CMP_ERR_FAILED_HOST_SETUP);
+    }
+
+    // Init Compute Codec info IO
+    if ((CMips.PrintLine == NULL) && (PrintStatusLine != NULL))
+    {
+        CMips.PrintLine = PrintStatusLine;
+    }
+
+
     for (int nMipLevel = 0; nMipLevel < DestMipLevel; nMipLevel++)
     {
         for (int nFaceOrSlice = 0; nFaceOrSlice < CMP_MaxFacesOrSlices(srcMipSet, nMipLevel); nFaceOrSlice++)
@@ -650,28 +674,7 @@ CMP_ERROR CMP_API CMP_ProcessTexture(CMP_MipSet* srcMipSet, CMP_MipSet* dstMipSe
             //========================
             // Process ConvertTexture
             //========================
-            //------------------------------------------------
-            // Initializing the Host Framework
-            // if it fails revert to CPU version of the codec
-            //------------------------------------------------
-            ComputeOptions options;
-            options.force_rebuild = false;  // set this to true if you want the shader source code  to be allways compiled!
-
-            //===============================================================================
-            // Initalize the  Pipeline that will be used for the codec to run on HPC or GPU
-            //===============================================================================
-            if (CMP_CreateComputeLibrary(srcMipSet, &kernelOptions, &CMips) != CMP_OK)
-            {
-                PrintInfo("Failed to init HOST Lib. CPU will be used for compression\n");
-                return failAndRelease(CMP_ERR_FAILED_HOST_SETUP);
-            }
-
-            // Init Compute Codec info IO
-            if ((CMips.PrintLine == NULL) && (PrintStatusLine != NULL))
-            {
-                CMips.PrintLine = PrintStatusLine;
-            }
-
+            
             // Set any addition feature as needed for the Host
             if (CMP_SetComputeOptions(&options) != CMP_OK)
             {
@@ -695,15 +698,16 @@ CMP_ERROR CMP_API CMP_ProcessTexture(CMP_MipSet* srcMipSet, CMP_MipSet* dstMipSe
                     PrintInfo("Warning unable to get compute plugin performance stats\n");
             }
 
-            //===============================================================================
-            // Close the Pipeline with option to cache as needed
-            //===============================================================================
-            CMP_DestroyComputeLibrary(true);
         }
     }
 
     //if (pFeedbackProc)
     //    pFeedbackProc(100, NULL, NULL);
+
+    //===============================================================================
+    // Close the Pipeline with option to cache as needed
+    //===============================================================================
+    CMP_DestroyComputeLibrary(true);
 
     cmp_mutex.unlock();
     return CMP_OK;

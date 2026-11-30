@@ -30,7 +30,7 @@
 // Windows Header Files:
 #ifdef _WIN32
 #include <windows.h>
-#define USE_NewLoader
+//#define USE_NewLoader
 #endif
 
 #include <string>
@@ -325,6 +325,7 @@ void PluginManager::getPluginList(char* SubFolderName, bool append)
     //----------------------------------
     char   dirPath[MAX_PATH];
     size_t len = 0;
+    HANDLE hFind = INVALID_HANDLE_VALUE;
 
     {
         bool pathFound = false;
@@ -342,14 +343,17 @@ void PluginManager::getPluginList(char* SubFolderName, bool append)
             // Null terminate the dirPath so that FileName is removed
             pathLen          = pathLen - appNameLen;
             dirPath[pathLen] = 0;
+            /*
             if (dirPath[pathLen - 1] == '/' || dirPath[pathLen - 1] == '\\')
             {
                 pathLen--;
                 dirPath[pathLen] = 0;
             }
+            */
 
             strcat_s(dirPath, SubFolderName);
 
+            memset(fname, 0, sizeof(fname));
             snprintf(fname, 260, "%s\\*.dll", dirPath);
 
             HANDLE hFind = FindFirstFileA(fname, &fd);
@@ -423,7 +427,7 @@ void PluginManager::getPluginList(char* SubFolderName, bool append)
         strcat_s(fname, "*.dll");
     else
         strcat_s(fname, "\\*.dll");
-    HANDLE hFind = FindFirstFileA(fname, &fd);
+    hFind = FindFirstFileA(fname, &fd);
 
     if (hFind == INVALID_HANDLE_VALUE)
     {

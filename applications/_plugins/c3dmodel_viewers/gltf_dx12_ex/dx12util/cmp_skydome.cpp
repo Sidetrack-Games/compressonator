@@ -35,10 +35,10 @@ void SkyDome::OnCreate(ID3D12Device* pDevice, UploadHeapDX12* pUploadHeap, DXGI_
     char buff[512];
     GetCurrentDirectoryA(512, buff);
 
-    if (m_CubeDiffuseTexture.InitFromFile(pDevice, pUploadHeap, L"./plugins/media/envmap/diffuse.dds", pluginManager, msghandler) != 0)
+    if (m_CubeDiffuseTexture.InitFromFile(pDevice, pUploadHeap, L"./compressonator/plugins/media/envmap/diffuse.dds", pluginManager, msghandler) != 0)
         return;
 
-    if (m_CubeSpecularTexture.InitFromFile(pDevice, pUploadHeap, L"./plugins/media/envmap/specular.dds", pluginManager, msghandler) != 0)
+    if (m_CubeSpecularTexture.InitFromFile(pDevice, pUploadHeap, L"./compressonator/plugins/media/envmap/specular.dds", pluginManager, msghandler) != 0)
         return;
 
     pResourceViewHeaps->AllocCBV_SRV_UAVDescriptor(1, &m_CubeSpecularTextureSRV);
@@ -46,7 +46,7 @@ void SkyDome::OnCreate(ID3D12Device* pDevice, UploadHeapDX12* pUploadHeap, DXGI_
 
     D3D12_DEPTH_STENCIL_DESC DepthStencilDesc = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
     DepthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-    m_skydome.OnCreate(pDevice, pUploadHeap->GetNode(), "./plugins/shaders/", "SkyDome.hlsl", outFormat, pResourceViewHeaps, pStaticBufferPool, 1, NULL, NULL, sampleDescCount);
+    m_skydome.OnCreate(pDevice, pUploadHeap->GetNode(), "./compressonator/plugins/shaders/", "SkyDome.hlsl", outFormat, pResourceViewHeaps, pStaticBufferPool, 1, NULL, NULL, sampleDescCount);
 
     m_initok = true;
 }

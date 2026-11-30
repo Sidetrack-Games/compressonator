@@ -13,7 +13,7 @@ env:
 
 jobs:
   build_compressonator_cli:
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
     - uses: actions/checkout@v3
@@ -68,52 +68,52 @@ jobs:
         uses: microsoft/setup-msbuild@v1.1
 
       - name: Build Framework Release Win32
-        run: 'msbuild -target:build -property:Configuration=Release -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug Win32
-        run: 'msbuild -target:build -property:Configuration=Debug -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release x64
-        run: 'msbuild -target:build -property:Configuration=Release -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release -property:Platform=x64 -m build_sdk\compressonator.sln'
       
       - name: Build Framework Debug x64
-        run: 'msbuild -target:build -property:Configuration=Debug -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_MD Win32
-        run: 'msbuild -target:build -property:Configuration=Release_MD -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_MD -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_MD Win32
-        run: 'msbuild -target:build -property:Configuration=Debug_MD -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_MD -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_MD x64
-        run: 'msbuild -target:build -property:Configuration=Release_MD -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_MD -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_MD x64
-        run: 'msbuild -target:build -property:Configuration=Debug_MD -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_MD -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_DLL Win32
-        run: 'msbuild -target:build -property:Configuration=Release_DLL -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_DLL -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_DLL Win32
-        run: 'msbuild -target:build -property:Configuration=Debug_DLL -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_DLL -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_DLL x64
-        run: 'msbuild -target:build -property:Configuration=Release_DLL -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_DLL -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_DLL x64
-        run: 'msbuild -target:build -property:Configuration=Debug_DLL -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_DLL -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_MD_DLL Win32
-        run: 'msbuild -target:build -property:Configuration=Release_MD_DLL -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_MD_DLL -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_MD_DLL Win32
-        run: 'msbuild -target:build -property:Configuration=Debug_MD_DLL -property:Platform=Win32 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_MD_DLL -property:Platform=Win32 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Release_MD_DLL x64
-        run: 'msbuild -target:build -property:Configuration=Release_MD_DLL -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Release_MD_DLL -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Build Framework Debug_MD_DLL x64
-        run: 'msbuild -target:build -property:Configuration=Debug_MD_DLL -property:Platform=x64 -m build_sdk\cmp_framework.sln'
+        run: 'msbuild -target:build -property:Configuration=Debug_MD_DLL -property:Platform=x64 -m build_sdk\compressonator.sln'
 
       - name: Create folder structure for build results
         run: |
@@ -134,7 +134,7 @@ jobs:
 
       # Will probably want to collect the files into a better structure before running this command
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with: 
           name: CompressonatorFramework_Windows_Master_Build
           path: CompressonatorFramework_result/

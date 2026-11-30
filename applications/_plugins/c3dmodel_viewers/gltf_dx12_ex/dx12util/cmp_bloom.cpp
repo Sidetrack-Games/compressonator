@@ -36,9 +36,9 @@ void CMP_Bloom::OnCreate(
 ) {
     m_pHeaps = pHeaps;
     m_pConstantBufferRing = pConstantBufferRing;
-    m_blurX.OnCreate(pDevice, node, "./plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
-    m_blurY.OnCreate(pDevice, node, "./plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
-    m_downscale.OnCreate(pDevice, node, "./plugins/shaders/", "downscale.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
+    m_blurX.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
+    m_blurY.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blur.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
+    m_downscale.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "downscale.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1);
 
     D3D12_BLEND_DESC blendingAdd = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
     blendingAdd.IndependentBlendEnable = TRUE;
@@ -49,7 +49,7 @@ void CMP_Bloom::OnCreate(
         D3D12_LOGIC_OP_NOOP,
         D3D12_COLOR_WRITE_ENABLE_ALL,
     };
-    m_blendAdd.OnCreate(pDevice, node, "./plugins/shaders/", "blend.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1, &blendingAdd);
+    m_blendAdd.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blend.hlsl", DXGI_FORMAT_R11G11B10_FLOAT, pHeaps, pStaticBufferPool, 1, &blendingAdd);
 
 
     D3D12_BLEND_DESC blendingFactor = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
@@ -61,7 +61,7 @@ void CMP_Bloom::OnCreate(
         D3D12_LOGIC_OP_NOOP,
         D3D12_COLOR_WRITE_ENABLE_ALL,
     };
-    m_blendFactor.OnCreate(pDevice, node, "./plugins/shaders/", "blend.hlsl", DXGI_FORMAT_R16G16B16A16_UNORM, pHeaps, pStaticBufferPool, 1, &blendingFactor);
+    m_blendFactor.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "blend.hlsl", DXGI_FORMAT_R16G16B16A16_UNORM, pHeaps, pStaticBufferPool, 1, &blendingFactor);
 
     m_pHeaps->AllocRTVDescriptor(1, &m_inputRTV);
     m_pHeaps->AllocCBV_SRV_UAVDescriptor(1, &m_inputSRV);

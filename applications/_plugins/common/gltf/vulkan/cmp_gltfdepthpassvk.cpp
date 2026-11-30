@@ -259,12 +259,12 @@ void GltfDepthPass::CreatePipeline(CMP_DeviceVK*                                
     init_glslang();
 
     VkPipelineShaderStageCreateInfo m_vertexShader;
-    res = VKCompileFromFile(pDevice->GetDevice(), SST_GLSL, VK_SHADER_STAGE_VERTEX_BIT, "./plugins/shaders/shadows-vert_vk.glsl", "main", attributeDefines, &m_vertexShader);
-    //res = VKCompileFromFile(pDevice->GetDevice(), SST_HLSL, VK_SHADER_STAGE_VERTEX_BIT, "./plugins/shaders/glTF20_vk.hlsl", "mainVS", attributeDefines, &m_vertexShader);
+    res = VKCompileFromFile(pDevice->GetDevice(), SST_GLSL, VK_SHADER_STAGE_VERTEX_BIT, "./compressonator/plugins/shaders/shadows-vert_vk.glsl", "main", attributeDefines, &m_vertexShader);
+    //res = VKCompileFromFile(pDevice->GetDevice(), SST_HLSL, VK_SHADER_STAGE_VERTEX_BIT, "./compressonator/plugins/shaders/glTF20_vk.hlsl", "mainVS", attributeDefines, &m_vertexShader);
     assert(res == VK_SUCCESS);
 
     VkPipelineShaderStageCreateInfo m_fragmentShader;
-    res = VKCompileFromFile(pDevice->GetDevice(), SST_GLSL, VK_SHADER_STAGE_FRAGMENT_BIT, "./plugins/shaders/shadows-frag_vk.glsl", "main", attributeDefines, &m_fragmentShader);
+    res = VKCompileFromFile(pDevice->GetDevice(), SST_GLSL, VK_SHADER_STAGE_FRAGMENT_BIT, "./compressonator/plugins/shaders/shadows-frag_vk.glsl", "main", attributeDefines, &m_fragmentShader);
     assert(res == VK_SUCCESS);
 
     finalize_glslang();

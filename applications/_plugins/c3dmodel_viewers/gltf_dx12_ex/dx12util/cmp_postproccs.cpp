@@ -67,7 +67,7 @@ void PostProcCS::OnCreate(
         macros.push_back(D3D_SHADER_MACRO{ NULL, NULL });
 
         ID3DBlob *pError;
-        D3DCompileFromFile(L"./plugins/shaders/Blur.hlsl", macros.data(), nullptr, "mainCS", "vs_5_0", 0, 0, &pBlobShader, &pError);
+        D3DCompileFromFile(L"./compressonator/plugins/shaders/Blur.hlsl", macros.data(), nullptr, "mainCS", "vs_5_0", 0, 0, &pBlobShader, &pError);
         if (pError != NULL) {
             char *msg = (char *)pError->GetBufferPointer();
             MessageBoxA(0, msg, "", 0);

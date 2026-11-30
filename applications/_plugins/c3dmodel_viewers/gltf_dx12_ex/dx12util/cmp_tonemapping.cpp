@@ -31,7 +31,7 @@
 void ToneMapping::OnCreate(ID3D12Device* pDevice, UINT node, DXGI_FORMAT outFormat, ResourceViewHeapsDX12 *pResourceViewHeaps, StaticBufferPoolDX12  *pStaticBufferPool, DynamicBufferRingDX12 *pDynamicBufferRing) {
     m_pDynamicBufferRing = pDynamicBufferRing;
 
-    m_toneMapping.OnCreate(pDevice, node, "./plugins/shaders/", "Tonemapping.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pResourceViewHeaps, pStaticBufferPool, 1);
+    m_toneMapping.OnCreate(pDevice, node, "./compressonator/plugins/shaders/", "Tonemapping.hlsl", DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pResourceViewHeaps, pStaticBufferPool, 1);
 }
 
 void ToneMapping::OnDestroy() {

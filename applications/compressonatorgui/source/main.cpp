@@ -288,12 +288,12 @@ int main(int argc, char** argv)
 #if __APPLE__
         std::string contentPath = CMP_GetPath(dirPath.toStdString()) / "../";
         dirPath                 = QString(contentPath.c_str());
-        QApplication::addLibraryPath(dirPath + "./PlugIns/platforms/");
-        QApplication::addLibraryPath(dirPath + "./PlugIns/");
+        QApplication::addLibraryPath(dirPath + "./compressonator/plugins/platforms/");
+        QApplication::addLibraryPath(dirPath + "./compressonator/plugins/");
         QApplication::addLibraryPath(dirPath + "./Frameworks/");
 #else
-        QApplication::addLibraryPath(dirPath + "./plugins/platforms/");
-        QApplication::addLibraryPath(dirPath + "./plugins/");
+        QApplication::addLibraryPath(dirPath + "./compressonator/plugins/platforms/");
+        QApplication::addLibraryPath(dirPath + "./compressonator/plugins/");
 #endif
 
         app.setWindowIcon(QIcon(":/compressonatorgui/images/acompress-256.png"));

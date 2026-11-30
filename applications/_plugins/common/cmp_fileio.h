@@ -103,7 +103,7 @@ bool CMP_RemovePath(const std::string& path);
 std::string CMP_GetExecutableDir();
 
 // Resolves a resource shipped with the application, such as
-// "./plugins/Compute/BC7_Encode_kernel.cpp", against the executable
+// "./compressonator/plugins/Compute/BC7_Encode_kernel.cpp", against the executable
 // directory. Returns relativePath unchanged when it is already absolute
 // or cannot be located next to the executable.
 std::string CMP_ResolveInstallPath(const std::string& relativePath);

@@ -37,8 +37,8 @@ void* make_Plugin_BC3()
 
 CMP_BC15Options g_BC3Encode;
 
-#define GPU_OCL_BC3_COMPUTEFILE "./plugins/Compute/BC3_Encode_kernel.cpp"
-#define GPU_DXC_BC3_COMPUTEFILE "./plugins/Compute/BC3_Encode_kernel.hlsl"
+#define GPU_OCL_BC3_COMPUTEFILE "./compressonator/plugins/Compute/BC3_Encode_kernel.cpp"
+#define GPU_DXC_BC3_COMPUTEFILE "./compressonator/plugins/Compute/BC3_Encode_kernel.hlsl"
 
 extern void CompressBlockBC3_Internal(const CMP_Vec4uc srcBlockTemp[16], CMP_GLOBAL CGU_UINT32 compressedBlock[4], CMP_GLOBAL CMP_BC15Options* BC15options);
 

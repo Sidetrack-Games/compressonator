@@ -39,7 +39,7 @@ void* make_Codec_Plugin_BRLG()
 
 CMP_BRLGEncode g_BRLGEncodeOptions;
 
-#define GPU_BRLG_COMPUTEFILE "./plugins/Compute/BRLG_Encode_kernel.cpp"
+#define GPU_BRLG_COMPUTEFILE "./compressonator/plugins/Compute/BRLG_Encode_kernel.cpp"
 
 void CompressBlockBRLG_Internal(CMP_Vec4uc srcBlockTemp[MAX_SUBSET_SIZE], CMP_GLOBAL CGU_UINT8* block_out, CMP_GLOBAL CMP_BRLGEncode* BRLGEncode);
 

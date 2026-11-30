@@ -6,7 +6,7 @@
   <!--===============================================-->
 
   <PropertyGroup Label="UserMacros">
-    <Compressonator_RootDev>$(SolutionDir)..\..\..\</Compressonator_RootDev>
+    <Compressonator_RootDev>$(SolutionDir)..\</Compressonator_RootDev>
     <Compressonator_APPSDK>$(SolutionDir)..\..\..\..\Common\Lib\AMD\APPSDK\3-0\</Compressonator_APPSDK>
     <Compressonator_DIRECTX>$(SolutionDir)..\..\..\..\Common\lib\ext\DirectX-SDK\8.0\</Compressonator_DIRECTX>
     <Compressonator_GLEW>$(SolutionDir)..\..\..\..\Common\Lib\Ext\glew\1.9.0\</Compressonator_GLEW>

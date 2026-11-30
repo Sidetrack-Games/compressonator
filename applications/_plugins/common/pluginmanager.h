@@ -50,7 +50,7 @@
 #define MAX_PLUGIN_TYPE_STR 64
 #define MAX_PLUGIN_CATEGORY_STR 64
 
-#define DEFAULT_PLUGINLIST_DIR "./plugins"
+#define DEFAULT_PLUGINLIST_DIR "compressonator\\plugins"
 
 class PluginDetails
 {

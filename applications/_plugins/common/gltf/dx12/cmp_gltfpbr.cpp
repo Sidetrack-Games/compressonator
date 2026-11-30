@@ -68,7 +68,7 @@ bool CMP_GltfPbr::OnCreate(
     // Load cubemaps maps for IBL
     m_pCubeDiffuseTexture = pSkyDome->GetDiffuseCubeMap();
     m_pCubeSpecularTexture = pSkyDome->GetSpecularCubeMap();
-    if (m_BrdfTexture.InitFromFile(pDevice, pUploadHeap, L"./plugins/media/envmap/brdf.dds", pluginManager, msghandler) != 0) {
+    if (m_BrdfTexture.InitFromFile(pDevice, pUploadHeap, L"./compressonator/plugins/media/envmap/brdf.dds", pluginManager, msghandler) != 0) {
         return false;
     }
     pUploadHeap->FlushAndFinish();
@@ -348,8 +348,8 @@ void CMP_GltfPbr::CreatePipeline(ID3D12Device*                         pDevice,
         macros.push_back(D3D_SHADER_MACRO{ NULL, NULL });
 
         ID3DBlob *pError;
-        D3DCompileFromFile(L"./plugins/shaders/glTF20_EX.hlsl", macros.data(), nullptr, "mainVS", "vs_5_0", 0, 0, &pBlobShaderVert, &pError);
-        D3DCompileFromFile(L"./plugins/shaders/glTF20_EX.hlsl", macros.data(), nullptr, "mainPS", "ps_5_0", 0, 0, &pBlobShaderPixel, &pError);
+        D3DCompileFromFile(L"./compressonator/plugins/shaders/glTF20_EX.hlsl", macros.data(), nullptr, "mainVS", "vs_5_0", 0, 0, &pBlobShaderVert, &pError);
+        D3DCompileFromFile(L"./compressonator/plugins/shaders/glTF20_EX.hlsl", macros.data(), nullptr, "mainPS", "ps_5_0", 0, 0, &pBlobShaderPixel, &pError);
         if (pError != NULL) {
             char *msg = (char *)pError->GetBufferPointer();
             MessageBoxA(0, msg, "", 0);

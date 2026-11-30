@@ -81,7 +81,8 @@ void PrintCL(const char* Format, ...)
     }
     else
     {
-        printf(buff);
+        OutputDebugStringA(buff);
+        //printf(buff);
     }
 }
 
@@ -321,8 +322,8 @@ void COpenCL::Init()
 
     // Looks for additional include file in this sub-folder. The kernels ship with the
     // application, so prefer the install directory over the current working directory.
-    const std::string kernelIncludeDir = CMP_ResolveInstallPath("./plugins/Compute");
-    if (!kernelIncludeDir.empty() && kernelIncludeDir != "./plugins/Compute")
+    const std::string kernelIncludeDir = CMP_ResolveInstallPath("./compressonator/plugins/Compute");
+    if (!kernelIncludeDir.empty() && kernelIncludeDir != "./compressonator/plugins/Compute")
     {
         // Appended as a single unit: truncating part way through the path would drop the
         // closing quote and make every later kernel build fail with an opaque compiler error.
@@ -332,7 +333,7 @@ void COpenCL::Init()
         else
             PrintCL("Kernel include path is too long for the compiler options, using the working directory instead\n");
     }
-    strncat_s(m_compile_options, cmp_opt_size, "-I ./Plugins/Compute/ ", _TRUNCATE);
+    strncat_s(m_compile_options, cmp_opt_size, "-I ./compressonator/Plugins/Compute/ ", _TRUNCATE);
 
     // Use this to debug with CodeXL or other debuggers
     // This option disables all optimizations

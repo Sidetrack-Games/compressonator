@@ -48,8 +48,8 @@ void* make_Plugin_BC5_S()
 
 CMP_BC15Options g_BC5Encode;
 
-#define GPU_OCL_BC5_COMPUTEFILE "./plugins/Compute/BC5_Encode_kernel.cpp"
-#define GPU_DXC_BC5_COMPUTEFILE "./plugins/Compute/BC5_Encode_kernel.hlsl"
+#define GPU_OCL_BC5_COMPUTEFILE "./compressonator/plugins/Compute/BC5_Encode_kernel.cpp"
+#define GPU_DXC_BC5_COMPUTEFILE "./compressonator/plugins/Compute/BC5_Encode_kernel.hlsl"
 
 extern void CompressBlockBC5_Internal(CMP_Vec4uc srcBlockTemp[16], CMP_GLOBAL CGU_UINT32 compressedBlock[4], CMP_GLOBAL CMP_BC15Options* BC15options);
 

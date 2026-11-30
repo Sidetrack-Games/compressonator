@@ -38,8 +38,8 @@ void* make_Plugin_BC2()
 
 CMP_BC15Options g_BC2Encode;
 
-#define GPU_OCL_BC2_COMPUTEFILE "./plugins/Compute/BC2_Encode_kernel.cpp"
-#define GPU_DXC_BC2_COMPUTEFILE "./plugins/Compute/BC2_Encode_kernel.hlsl"
+#define GPU_OCL_BC2_COMPUTEFILE "./compressonator/plugins/Compute/BC2_Encode_kernel.cpp"
+#define GPU_DXC_BC2_COMPUTEFILE "./compressonator/plugins/Compute/BC2_Encode_kernel.hlsl"
 
 extern void CompressBlockBC2_Internal(const CMP_Vec4uc                  srcBlockTemp[16],
                                       CMP_GLOBAL CGU_UINT32             compressedBlock[4],

@@ -604,7 +604,7 @@ int main(int argc, char* argv[])
 
 #if (OPTION_CMP_QT == 1)
     QString dirPath = QCoreApplication::applicationDirPath();
-    QCoreApplication::addLibraryPath(dirPath + "./plugins/imageformats");
+    QCoreApplication::addLibraryPath(dirPath + "./compressonator/plugins/imageformats");
 #endif
 
     //----------------------------------
