@@ -57,7 +57,7 @@ public:
     COpenCL(void* kerneloptions);
     COpenCL(ComputeOptions CLOptions);
     ~COpenCL();
-    CMP_ERROR   Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback);
+    CMP_ERROR   Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions);
     void        SetComputeOptions(ComputeOptions* CLOptions);
     float       GetProcessElapsedTimeMS();
     float       GetMTxPerSec();
@@ -85,7 +85,6 @@ private:
 
     // Internal
     std::string      m_source_file;
-    KernelOptions*   m_kernel_options;
     cl_uint          m_num_platforms;
     cl_int           m_result;
     cl_platform_id   m_platform_ids[MAX_PLATFORMS];

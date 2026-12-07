@@ -34,6 +34,7 @@
 
 #include <thread>
 #include <atomic>
+#include <mutex>
 
 #define MAX_ENCODER_THREADS 128
 
@@ -44,22 +45,42 @@ struct ThreadParam
     void*             out;
     int               x;
     int               y;
-    std::atomic<bool> run;
+    std::atomic<bool> completed;
     std::atomic<bool> exit;
     // Shared failure flag: a worker sets it when its block encoder rejects a block (e.g. a
     // bounds/overflow guard), so the failure is not lost when the worker's return is discarded.
     std::atomic<bool>* blockFailed = nullptr;
+
+    Source_Info source_info;
 };
 
 using namespace CMP_Compute_Base;
+
+
+
+// Diesel's allocators my beloathed
+template <typename T>
+struct MallocAllocator
+{
+    typedef T value_type;
+
+    T* allocate(size_t n)
+    {
+        return static_cast<T*>(malloc(n * sizeof(T)));
+    }
+    void deallocate(T* p, size_t)
+    {
+        free(p);
+    }
+};
+
 
 class CCPU_HPC : public ComputeBase
 {
 public:
     CCPU_HPC(void* kerneloptions);
     ~CCPU_HPC();
-    CMP_ERROR   Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback);
-    void        SetComputeOptions(ComputeOptions* CLOptions);
+    CMP_ERROR   Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions);
     float       GetProcessElapsedTimeMS();
     float       GetMTxPerSec();
     int         GetBlockSize();
@@ -68,6 +89,8 @@ public:
     int         GetMaxUCores();
 
 private:
+    static unsigned int __stdcall ProcEncode(void* param);
+
     // Encoders
     CMP_Encoder* m_encoder[MAX_ENCODER_THREADS];
 
@@ -82,15 +105,20 @@ private:
 
     cpu_timer m_cputimer;
     // Thread Code
-    ThreadParam* m_EncodeParameterStorage;
+
+    std::mutex m_ThreadQueueMutex;
+    std::vector<ThreadParam*, MallocAllocator<ThreadParam*>> m_QueuedThreadJobs;
     std::thread* m_EncodingThreadHandle;
+    std::atomic<bool> m_QuitThreads;
+    std::mutex m_ThreadsWorkingMutex;
+    int m_ThreadsWorking;
+    bool m_ThreadsCreated;
+
     CMP_BOOL     m_Use_MultiThreading;
     CMP_WORD     m_NumEncodingThreads;
     CMP_WORD     m_LastThread;
     CodecError   CreateEncoderThreadPool();
     void         DeleteEncoderThreadPool();
-    void         FinishThreadEncoding();
-    CodecError   EncodeThreadBlock(int x, int y, void* in, void* out);
     bool         m_ThreadCodecInitialized;
     // Workers actually started. Tracked separately from m_ThreadCodecInitialized so a pool that
     // failed part-way through creation is still joined before m_EncodeParameterStorage is freed.
@@ -102,6 +130,7 @@ private:
     // so Compress() never reports CMP_OK for an output block that was never written.
     std::atomic<bool> m_blockEncodeFailed{false};
 
+    /*
     // Image data
     std::string    m_source_file;
     CMP_FORMAT     m_current_format;
@@ -114,9 +143,7 @@ private:
     CMP_UINT       m_width_in_blocks;
     CMP_UINT       m_height_in_blocks;
     CMP_Vec4uc*    m_psource;
-
-    // Codec
-    PluginInterface_Encoder* m_plugin_compute;
+    */
 
     // HPC Setup
     void Init();

@@ -30,12 +30,15 @@
 
 #include <chrono>
 #include <system_error>
+#include <sstream>
 #include <thread>
+
+#include "../ccmp_sdk/bc1/bc1.h"
 
 using namespace std::chrono;
 
-#ifndef _WIN32
-#define _stdcall
+#ifdef _WIN32
+#include <processthreadsapi.h>
 #endif
 
 //#include "debug.h"
@@ -95,23 +98,54 @@ static size_t CMP_HPCSourceChannelCount(CMP_FORMAT format)
     }
 }
 
-unsigned int _stdcall ProcEncode(void* param)
+unsigned int __stdcall CCPU_HPC::ProcEncode(void* param)
 {
     using namespace std::chrono;
-    ThreadParam* tp = (ThreadParam*)param;
+    //ThreadParam* tp = (ThreadParam*)param;
+    CCPU_HPC* thiz = (CCPU_HPC*)param;
 
+#if _WIN32
+    {
+        std::wstringstream name;
+        name << "Compressonator HPC thread " << std::this_thread::get_id();
+        SetThreadDescription(GetCurrentThread(), name.str().c_str());
+    }
+#endif
     //printf("Thead Active [%4x]\n",std::this_thread::get_id());
     std::this_thread::sleep_for(std::chrono::milliseconds(0));
 
     using namespace std::chrono;
 
-    while (tp->exit == false)
+    while (thiz->m_QuitThreads == false)
     {
-        if (tp->run == true)
+        ThreadParam* work = nullptr;
+        if (thiz->m_ThreadQueueMutex.try_lock())
         {
-            if (tp->cmp_encoder->CompressBlock(tp->x, tp->y, tp->in, tp->out) != 0 && tp->blockFailed)
-                tp->blockFailed->store(true);
-            tp->run = false;
+
+            if (thiz->m_QueuedThreadJobs.size() != 0)
+            {
+                work = thiz->m_QueuedThreadJobs.back();
+                thiz->m_QueuedThreadJobs.pop_back();
+
+                thiz->m_ThreadsWorkingMutex.lock();
+                thiz->m_ThreadsWorking++;
+                thiz->m_ThreadsWorkingMutex.unlock();
+            }
+
+            thiz->m_ThreadQueueMutex.unlock();
+        }
+        if (work)
+        {
+            if (work->cmp_encoder->CompressBlock(work->x, work->y, work->in, work->out) != 0 && work->blockFailed)
+            {
+                work->blockFailed->store(true);
+            }
+            work->completed = true;
+
+            
+            thiz->m_ThreadsWorkingMutex.lock();
+            thiz->m_ThreadsWorking--;
+            thiz->m_ThreadsWorkingMutex.unlock();
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(0));
@@ -159,12 +193,28 @@ CodecError CCPU_HPC::CreateEncoderThreadPool()
             JoinStartedEncoderThreads();
             for (int index = 0; index < encoderCount; ++index)
             {
-                m_plugin_compute->TC_Destroy(m_encoder[index]);
+                //m_plugin_compute->TC_Destroy(m_encoder[index]);
                 m_encoder[index]                            = NULL;
-                m_EncodeParameterStorage[index].cmp_encoder = NULL;
+                //m_EncodeParameterStorage[index].cmp_encoder = NULL;
             }
         };
 
+        for (int i = 0; i < m_NumEncodingThreads; i++)
+        {
+            try
+            {
+                m_EncodingThreadHandle[i] = std::thread(ProcEncode, (void*)this);
+            }
+            catch (const std::system_error&)
+            {
+                cleanupPartialPool(i + 1);
+                return CE_Unknown;
+            }
+            m_StartedThreadCount = i + 1;
+        }
+        m_ThreadsCreated = true;
+
+        /*
         //printf("m_ThreadCodecInitialized %d\n",m_NumEncodingThreads);
         // Create the encoding threads in the suspended state
         for (int i = 0; i < m_NumEncodingThreads; i++)
@@ -212,6 +262,7 @@ CodecError CCPU_HPC::CreateEncoderThreadPool()
             }
             m_StartedThreadCount = static_cast<CMP_WORD>(i + 1);
         }
+        */
 
         m_ThreadCodecInitialized = true;
     }
@@ -221,9 +272,10 @@ CodecError CCPU_HPC::CreateEncoderThreadPool()
 
 void CCPU_HPC::JoinStartedEncoderThreads()
 {
+    m_QuitThreads.store(true);
     for (CMP_WORD dwThread = 0; dwThread < m_StartedThreadCount; dwThread++)
     {
-        m_EncodeParameterStorage[dwThread].exit = true;
+        //m_EncodeParameterStorage[dwThread].exit = true;
         std::thread& curThread                  = m_EncodingThreadHandle[dwThread];
         if (curThread.joinable())
             curThread.join();
@@ -237,19 +289,22 @@ void CCPU_HPC::DeleteEncoderThreadPool()
     // Wait for all the live threads to finish any current work
     JoinStartedEncoderThreads();
 
-    if (!m_EncodeParameterStorage)
+    if (!m_ThreadsCreated)
     {
         m_ThreadCodecInitialized = false;
+        m_ThreadsCreated = false;
         return;
     }
 
     // Clean up data storage
+    /*
     for (unsigned int i = 0; i < m_NumEncodingThreads; i++)
     {
         if (m_encoder[i] && m_plugin_compute)
             m_plugin_compute->TC_Destroy(m_encoder[i]);
         m_encoder[i] = NULL;
 
+        
         m_EncodeParameterStorage[i].cmp_encoder = NULL;
 
         m_EncodeParameterStorage[i].run         = false;
@@ -260,109 +315,35 @@ void CCPU_HPC::DeleteEncoderThreadPool()
         m_EncodeParameterStorage[i].y           = 0;
         m_EncodeParameterStorage[i].blockFailed = NULL;
     }
+    */
 
     m_ThreadCodecInitialized = false;
-}
-
-CodecError CCPU_HPC::EncodeThreadBlock(int x, int y, void* in, void* out)
-{
-    if (m_Use_MultiThreading)
-    {
-        CMP_WORD threadIndex;
-
-        // Loop and look for an available thread
-        CMP_BOOL found = false;
-        threadIndex    = 0;
-        // printf("threadIndex = %d\n",threadIndex);
-        while (found == false)
-        {
-            if (m_EncodeParameterStorage[threadIndex].run == false)
-            {
-                found = true;
-                break;
-            }
-
-            // Increment and wrap the thread index
-            threadIndex++;
-            if (threadIndex == m_NumEncodingThreads)
-            {
-                threadIndex = 0;
-            }
-        }
-
-        m_EncodeParameterStorage[threadIndex].x = x;
-        m_EncodeParameterStorage[threadIndex].y = y;
-
-        // point to the input data
-        m_EncodeParameterStorage[threadIndex].in = in;
-
-        // Set the output pointer for the thread to the provided location
-        m_EncodeParameterStorage[threadIndex].out = out;
-
-        // Tell the thread to start working
-        m_EncodeParameterStorage[threadIndex].run = true;
-    }
-    else
-    {
-        //printf("HPC Use single threaded\n");
-        // Copy the input data into the thread storage
-        // point to the input data
-        m_EncodeParameterStorage[0].in = in;
-
-        // Set the output pointer for the thread to the provided location
-        m_EncodeParameterStorage[0].out = out;
-
-        m_EncodeParameterStorage[0].x = x;
-        m_EncodeParameterStorage[0].y = y;
-
-        if (m_encoder[0]->CompressBlock(x, y, in, out) != 0)
-        {
-            // The block encoder rejected the block (bounds/overflow guard); the output block was
-            // not written, so the failure must not be reported as a successful encode.
-            m_blockEncodeFailed.store(true);
-            return CE_Unknown;
-        }
-    }
-    return CE_OK;
-}
-
-void CCPU_HPC::FinishThreadEncoding()
-{
-    using namespace std::chrono;
-
-    // Wait for all the live threads to finish any current work
-    for (CMP_DWORD i = 0; i < m_NumEncodingThreads; i++)
-    {
-        // If a thread is in the running state then we need to wait for it to finish
-        // its work from the producer
-        while (m_EncodeParameterStorage[i].run == true)
-        {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
-
-        m_EncodeParameterStorage[i].exit = true;
-    }
 }
 
 void CCPU_HPC::Init()
 {
     m_cputimer = cpu_timer();
 
-    m_plugin_compute         = NULL;
     m_ThreadCodecInitialized = false;
     m_StartedThreadCount     = 0;
     m_blockEncodeFailed.store(false);
-    m_current_format         = CMP_FORMAT_Unknown;
     m_computeShaderElapsedMS = 0.0f;
     m_num_blocks             = 0;
     m_CmpMTxPerSec           = 0.0f;
+    m_ThreadsCreated         = false;
+    m_ThreadsWorking         = 0;
 
-    m_source_buffer_size           = 0;
-    m_source_buffer_size_in_pixels = 0;
+    //m_source_buffer_size           = 0;
+    //m_source_buffer_size_in_pixels = 0;
     //printf("HPC Threads input %d\n",m_kernel_options->threads);
-    if (m_kernel_options->threads != 1)
+    //if (m_kernel_options->threads != 1)
+    
+    
+    // Sidetrack Games HW12Dev: disable threading. a better thread job system is needed, but in our use case (Diesel Engine Data Compiler) we already multi thread for each CPU core and only need this for MIPs that aren't aligned to 4x4
+    if (false)
     {
-        m_NumEncodingThreads = (CMP_WORD)m_kernel_options->threads;
+        //m_NumEncodingThreads = (CMP_WORD)m_kernel_options->threads;
+        m_NumEncodingThreads = 0;
         if (m_NumEncodingThreads == 0)
         {
             m_NumEncodingThreads = (CMP_WORD)CMP_NumberOfProcessors();
@@ -370,6 +351,7 @@ void CCPU_HPC::Init()
                 m_NumEncodingThreads = 8;  // fallback to a default!
             if (m_NumEncodingThreads > 128)
                 m_NumEncodingThreads = 128;
+            m_NumEncodingThreads = 2;
         }
         m_Use_MultiThreading = true;  //always enable multithread by default for this release!
     }
@@ -381,13 +363,7 @@ void CCPU_HPC::Init()
 
     //printf("HPC Threads set %d\n",m_kernel_options->threads);
 
-    m_EncodeParameterStorage = new ThreadParam[m_NumEncodingThreads];
     m_EncodingThreadHandle   = new std::thread[m_NumEncodingThreads];
-    if (!m_EncodingThreadHandle)
-    {
-        delete[] m_EncodeParameterStorage;
-        m_EncodeParameterStorage = NULL;
-    }
 
     for (int i = 0; i < m_NumEncodingThreads; i++)
     {
@@ -397,14 +373,8 @@ void CCPU_HPC::Init()
 
 CCPU_HPC::CCPU_HPC(void* ukernelOptions)
 {
-    m_kernel_options = (KernelOptions*)ukernelOptions;
+    //m_kernel_options = (KernelOptions*)ukernelOptions;
     Init();
-}
-
-void CCPU_HPC::SetComputeOptions(ComputeOptions* CLOptions)
-{
-    // Hold ref to the compute codec plugin for use in Compute Framework
-    m_plugin_compute = reinterpret_cast<PluginInterface_Encoder*>(CLOptions->plugin_compute);
 }
 
 CCPU_HPC::~CCPU_HPC()
@@ -413,11 +383,13 @@ CCPU_HPC::~CCPU_HPC()
     // workers are still polling the storage that is freed below.
     DeleteEncoderThreadPool();
 
+    /*
     if (m_EncodeParameterStorage)
     {
         delete[] m_EncodeParameterStorage;
         m_EncodeParameterStorage = NULL;
     }
+    */
     if (m_EncodingThreadHandle)
     {
         delete[] m_EncodingThreadHandle;
@@ -439,8 +411,10 @@ void CompressTexture(const texture_surface* input, unsigned char* output)
     g_plugin_compute->CompressTexture((void*)input, (void*)output, nullptr);
 }
 
-CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback)
+CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions)
 {
+    PluginInterface_Encoder* m_plugin_compute = reinterpret_cast<PluginInterface_Encoder*>(CLOptions->plugin_compute);
+
     if (m_plugin_compute == NULL)
         return (CMP_ERR_UNABLE_TO_INIT_COMPUTELIB);
 
@@ -498,9 +472,9 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
     }
 #endif
 
-    // Get Encoder source file
-    m_source_file = Options->srcfile;
+    m_plugin_compute->TC_Init(Options);
 
+    /*
     // Update user format options
     memcpy(m_kernel_options, Options, sizeof(Options->encodeoptions));
 
@@ -509,9 +483,11 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
     m_kernel_options->size    = Options->size;
     m_kernel_options->format  = Options->format;
     m_kernel_options->dataSVM = Options->dataSVM;
+    */
 
     // Get Texture info
-    m_source_buffer_size = SrcTexture.dwDataSize;
+    CMP_DWORD m_source_buffer_size = SrcTexture.dwDataSize;
+    
     // The encoders index the source as 4 channels per pixel; BC6H uses CMP_HALF channels,
     // so the byte size cannot be divided by a fixed 4 to get a pixel count. m_format tracks the
     // buffer TC_Compress() swapped in, whereas m_ChannelFormat still describes the original.
@@ -525,11 +501,11 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
     if (CMP_HPCSourceChannelCount(SrcTexture.m_format) != 4)
         return CMP_ERR_UNSUPPORTED_SOURCE_FORMAT;
 
-    m_source_buffer_size_in_pixels = m_source_buffer_size / (4 * srcChannelSize);
+    CMP_DWORD m_source_buffer_size_in_pixels = m_source_buffer_size / (4 * srcChannelSize);
     if (m_source_buffer_size != 0 && m_source_buffer_size_in_pixels == 0)
         return CMP_ERR_INVALID_SOURCE_TEXTURE;
-    p_destination      = destTexture.pData;
-    m_destination_size = destTexture.dwDataSize;
+    void* p_destination      = destTexture.pData;
+    CMP_DWORD m_destination_size = destTexture.dwDataSize;
 
     // The encode loop writes one compressed block per padded block coordinate at offsets
     // derived from the claimed dimensions, so a TC_Compress() caller that supplies an undersized
@@ -552,7 +528,9 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
     CMP_UINT m_padded_width_in_blocks;
     CMP_UINT m_padded_height_in_blocks;
 
-    m_current_format = destTexture.m_format;
+    CMP_UINT m_width_in_blocks, m_height_in_blocks;
+
+    //m_current_format = destTexture.m_format;
 
     if (destTexture.m_nBlockWidth > 0)
     {
@@ -574,12 +552,13 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
         return CMP_ERR_GENERIC;
     }
 
-    m_psource                       = (CMP_Vec4uc*)SrcTexture.pData;
-    m_SourceInfo.m_src_height       = SrcTexture.dwHeight;
-    m_SourceInfo.m_src_width        = SrcTexture.dwWidth;
-    m_SourceInfo.m_width_in_blocks  = m_width_in_blocks;
-    m_SourceInfo.m_height_in_blocks = m_height_in_blocks;
-    m_SourceInfo.m_fquality         = Options->fquality;
+    CMP_Vec4uc* p_source            = (CMP_Vec4uc*)SrcTexture.pData;
+    Source_Info sourceInfo{};
+    sourceInfo.m_src_height       = SrcTexture.dwHeight;
+    sourceInfo.m_src_width        = SrcTexture.dwWidth;
+    sourceInfo.m_width_in_blocks  = m_width_in_blocks;
+    sourceInfo.m_height_in_blocks = m_height_in_blocks;
+    sourceInfo.m_fquality         = Options->fquality;
     m_num_blocks                    = m_width_in_blocks * m_height_in_blocks;
 
     {
@@ -616,12 +595,61 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
 
         m_plugin_compute->TC_Start();
 
+        std::vector<ThreadParam*, MallocAllocator<ThreadParam*>> dispatched_jobs;
+
+        CMP_Encoder* singlethreadedencoder = static_cast<CMP_Encoder*>(m_plugin_compute->TC_Create());
+        static_cast<BC1_EncodeClass*>(singlethreadedencoder)->m_KernelOptions = Options;
+
+        singlethreadedencoder->m_quality               = sourceInfo.m_fquality;
+        singlethreadedencoder->m_srcHeight             = sourceInfo.m_src_height;
+        singlethreadedencoder->m_srcWidth              = sourceInfo.m_src_width;
+        singlethreadedencoder->m_srcBufferSizeInPixels = m_source_buffer_size_in_pixels;
+        singlethreadedencoder->m_xdim                  = sourceInfo.m_width_in_blocks;
+        singlethreadedencoder->m_ydim                  = sourceInfo.m_height_in_blocks;
+        singlethreadedencoder->m_zdim                  = 0;
+
         while (y < m_padded_height_in_blocks)
         {
             for (x = 0; x < m_padded_width_in_blocks; x++)
             {
-                if (EncodeThreadBlock(x, y, (void*)m_psource, (void*)p_destination) != CE_OK)
-                    break;
+                if (m_Use_MultiThreading)
+                {
+                    ThreadParam* params = new ThreadParam;
+
+                    params->in  = p_source;
+                    params->out = p_destination;
+                    params->x   = x;
+                    params->y   = y;
+
+                    params->cmp_encoder = static_cast<CMP_Encoder*>(m_plugin_compute->TC_Create());
+                    m_plugin_compute->TC_Init(Options);
+                    static_cast<BC1_EncodeClass*>(params->cmp_encoder)->m_KernelOptions = Options;
+
+                    params->cmp_encoder->m_quality               = sourceInfo.m_fquality;
+                    params->cmp_encoder->m_srcHeight             = sourceInfo.m_src_height;
+                    params->cmp_encoder->m_srcWidth              = sourceInfo.m_src_width;
+                    params->cmp_encoder->m_srcBufferSizeInPixels = m_source_buffer_size_in_pixels;
+                    params->cmp_encoder->m_xdim                  = sourceInfo.m_width_in_blocks;
+                    params->cmp_encoder->m_ydim                  = sourceInfo.m_height_in_blocks;
+                    params->cmp_encoder->m_zdim                  = 0;
+
+                    dispatched_jobs.push_back(params);
+
+                    m_ThreadQueueMutex.lock();
+                    m_QueuedThreadJobs.push_back(params);
+                    m_ThreadQueueMutex.unlock();
+                }
+                else
+                {
+                    //if (m_encoder[0]->CompressBlock(x, y, p_source, p_destination) != 0)
+                    if (singlethreadedencoder->CompressBlock(x, y, p_source, p_destination) != 0)
+                    {
+                        // The block encoder rejected the block (bounds/overflow guard); the output block was
+                        // not written, so the failure must not be reported as a successful encode.
+                        m_blockEncodeFailed.store(true);
+                        break;
+                    }
+                }
             }
             if (m_blockEncodeFailed.load())
                 break;
@@ -651,11 +679,27 @@ CMP_ERROR CCPU_HPC::Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet&
             }
         }
 
+        m_plugin_compute->TC_Destroy(singlethreadedencoder);
+
         // Wait for all threads to Finish
-        FinishThreadEncoding();
+        bool completed = false;
+        while (!completed)
+        {
+            completed = true;
+            for (ThreadParam* param : dispatched_jobs)
+            {
+                completed = completed && param->completed;
+            }
+        }
+        for (ThreadParam* param : dispatched_jobs)
+        {
+            m_plugin_compute->TC_Destroy(param->cmp_encoder);
+            delete param;
+        }
+        dispatched_jobs.clear();
 
         // Delete the Encoder Thread Pool
-        DeleteEncoderThreadPool();
+        //DeleteEncoderThreadPool();
 
         if (Options->getPerfStats)
             m_cputimer.Stop(0);

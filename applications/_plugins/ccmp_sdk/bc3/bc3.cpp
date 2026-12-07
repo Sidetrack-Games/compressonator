@@ -35,8 +35,6 @@ void* make_Plugin_BC3()
 }
 #endif
 
-CMP_BC15Options g_BC3Encode;
-
 #define GPU_OCL_BC3_COMPUTEFILE "./compressonator/plugins/Compute/BC3_Encode_kernel.cpp"
 #define GPU_DXC_BC3_COMPUTEFILE "./compressonator/plugins/Compute/BC3_Encode_kernel.hlsl"
 
@@ -44,7 +42,6 @@ extern void CompressBlockBC3_Internal(const CMP_Vec4uc srcBlockTemp[16], CMP_GLO
 
 Plugin_BC3::Plugin_BC3()
 {
-    m_KernelOptions = NULL;
 }
 
 Plugin_BC3::~Plugin_BC3()
@@ -103,16 +100,16 @@ int Plugin_BC3::TC_Init(void* kernel_options)
 {
     if (!kernel_options)
         return (-1);
-    m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
+    KernelOptions* m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
 
-    memset(&g_BC3Encode, 0, sizeof(CMP_BC15Options));
-    SetDefaultBC15Options(&g_BC3Encode);
-    g_BC3Encode.m_src_width  = m_KernelOptions->width;
-    g_BC3Encode.m_src_height = m_KernelOptions->height;
-    g_BC3Encode.m_fquality   = m_KernelOptions->fquality;
+    CMP_BC15Options* options = reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data);
+    m_KernelOptions->size    = sizeof(CMP_BC15Options);
 
-    m_KernelOptions->data = &g_BC3Encode;
-    m_KernelOptions->size = sizeof(g_BC3Encode);
+    memset(options, 0, sizeof(CMP_BC15Options));
+    SetDefaultBC15Options(options);
+    options->m_src_width  = m_KernelOptions->width;
+    options->m_src_height = m_KernelOptions->height;
+    options->m_fquality   = m_KernelOptions->fquality;
 
     return (0);
 }
@@ -255,6 +252,8 @@ int BC3_EncodeClass::CompressBlock(CGU_UINT32 xBlock, CGU_UINT32 yBlock, void* s
             PadBlock(j, BlockX, BlockY, 4, (CMP_BYTE*)srcData);
     }
 
-    CompressBlockBC3_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], &g_BC3Encode);
+    
+    CMP_BC15Options* options = reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data);
+    CompressBlockBC3_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], options);
     return (0);
 }

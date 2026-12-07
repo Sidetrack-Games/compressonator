@@ -50,7 +50,7 @@ void* make_Plugin_BC1()
 }
 #endif
 
-CMP_BC15Options g_BC1Encode;
+//CMP_BC15Options g_BC1Encode;
 
 #define GPU_OCL_BC1_COMPUTEFILE "./compressonator/plugins/Compute/BC1_Encode_kernel.cpp"
 #define GPU_DXC_BC1_COMPUTEFILE "./compressonator/plugins/Compute/BC1_Encode_kernel.hlsl"
@@ -59,7 +59,6 @@ void CompressBlockBC1_Internal(const CMP_Vec4uc srcBlockTemp[16], CMP_GLOBAL CGU
 
 Plugin_BC1::Plugin_BC1()
 {
-    m_KernelOptions = NULL;
 }
 
 Plugin_BC1::~Plugin_BC1()
@@ -113,24 +112,27 @@ char* Plugin_BC1::TC_ComputeSourceFile(CGU_UINT32 Compute_type)
 void Plugin_BC1::TC_Start() {};
 void Plugin_BC1::TC_End() {};
 
+static_assert(sizeof(KernelOptions::data) >= sizeof(CMP_BC15Options), "KernelOptions data too small for BC1-5");
+
 int Plugin_BC1::TC_Init(void* kernel_options)
 {
     if (!kernel_options)
         return (-1);
-    m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
+    KernelOptions* m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
 
-    memset(&g_BC1Encode, 0, sizeof(CMP_BC15Options));
+    CMP_BC15Options* options = reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data);
 
-    SetDefaultBC15Options(&g_BC1Encode);
+    memset(options, 0, sizeof(CMP_BC15Options));
 
-    SetUserBC15EncoderOptions(&g_BC1Encode, m_KernelOptions);
+    SetDefaultBC15Options(options);
 
-    g_BC1Encode.m_src_width  = m_KernelOptions->width;
-    g_BC1Encode.m_src_height = m_KernelOptions->height;
-    g_BC1Encode.m_fquality   = m_KernelOptions->fquality;
+    SetUserBC15EncoderOptions(options, m_KernelOptions);
 
-    m_KernelOptions->data = &g_BC1Encode;
-    m_KernelOptions->size = sizeof(g_BC1Encode);
+    options->m_src_width  = m_KernelOptions->width;
+    options->m_src_height = m_KernelOptions->height;
+    options->m_fquality   = m_KernelOptions->fquality;
+
+    m_KernelOptions->size = sizeof(CMP_BC15Options);
 
     return (0);
 }
@@ -430,7 +432,7 @@ int BC1_EncodeClass::CompressBlock(CGU_UINT32 xBlock, CGU_UINT32 yBlock, void* s
         QUERY_PERFORMANCE("BC1");
 #endif
 
-        CompressBlockBC1_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], &g_BC1Encode);
+        CompressBlockBC1_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data));
 
 #ifdef USE_TIMERS
     }  // Query

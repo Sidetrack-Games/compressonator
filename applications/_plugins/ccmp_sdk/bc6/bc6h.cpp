@@ -40,8 +40,6 @@ void* make_Plugin_BC6H_SF()
 }
 #endif
 
-using namespace BC6H_FILE;
-
 #define GPU_OCL_BC6H_COMPUTEFILE "./compressonator/plugins/Compute/BC6_Encode_kernel.cpp"
 #define GPU_DXC_BC6H_COMPUTEFILE "./compressonator/plugins/Compute/BC6_Encode_kernel.hlsl"
 // ToDo #define VULKAN_BC6H_COMPUTEFILE     "./compressonator/plugins/Compute/BC6.spv"
@@ -53,8 +51,6 @@ extern void CompressBlockBC6_Internal(CMP_GLOBAL unsigned char*     outdata,
 
 Plugin_BC6H::Plugin_BC6H()
 {
-    m_KernelOptions = NULL;
-    InitCodecDone   = false;
 }
 
 Plugin_BC6H::~Plugin_BC6H()
@@ -97,7 +93,6 @@ char* Plugin_BC6H::TC_ComputeSourceFile(unsigned int Compute_type)
 void* Plugin_BC6H::TC_Create()
 {
     void* codec = new BC6H_EncodeClass();
-    InitCodecDefaults();
     return codec;
 }
 
@@ -112,29 +107,26 @@ void Plugin_BC6H::TC_Destroy(void* codec)
     }
 }
 
-void Plugin_BC6H::InitCodecDefaults()
-{
-    if (!InitCodecDone)
-    {
-        InitCodecDone = true;
-        memset(&g_BC6HEncode, 0, sizeof(BC6H_Encode));
-        init_members(&g_BC6HEncode);
-    }
-}
+static_assert(sizeof(KernelOptions::data) >= sizeof(BC6H_Encode), "KernelOptions data too small for BC6");
 
 int Plugin_BC6H::TC_Init(void* kernel_options)
 {
     if (!kernel_options)
         return (-1);
-    m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
+    KernelOptions* m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
     if (!m_KernelOptions)
         return (-1);
-    m_KernelOptions->data = &g_BC6HEncode;
-    m_KernelOptions->size = sizeof(g_BC6HEncode);
-    InitCodecDefaults();
-    g_BC6HEncode.m_quality = m_KernelOptions->fquality;
+
+    BC6H_Encode* options = reinterpret_cast<BC6H_Encode*>(&m_KernelOptions->data);
+    m_KernelOptions->size = sizeof(BC6H_Encode);
+
+    // InitCodecDefaults
+    memset(options, 0, sizeof(BC6H_Encode));
+    init_members(options);
+
+    options->m_quality = m_KernelOptions->fquality;
     if (m_KernelOptions->format == CMP_FORMAT_BC6H_SF)
-        g_BC6HEncode.m_isSigned = TRUE;
+        options->m_isSigned = TRUE;
     return (0);
 }
 
@@ -197,18 +189,19 @@ int BC6H_EncodeClass::CompressBlock(void* in, void* out, void* blockoptions)
 
     memset(&BC6HEncode_local, 0, sizeof(BC6H_Encode_local));
 
+    BC6H_Encode* bc6h_encode = reinterpret_cast<BC6H_Encode*>(&m_KernelOptions->data);
     // if the srcWidth and srcHeight is not set try using the alternate user setting
     // that was set by user for block level codec access!
-    if (g_BC6HEncode.m_src_width == 0 && g_BC6HEncode.m_src_height == 0)
+    if (bc6h_encode->m_src_width == 0 && bc6h_encode->m_src_height == 0)
     {
         if (CMP_Encoder::m_srcWidth == 0 && CMP_Encoder::m_srcHeight == 0)
         {
             return -1;
         }
 
-        g_BC6HEncode.m_src_width  = CMP_Encoder::m_srcWidth;
-        g_BC6HEncode.m_src_height = CMP_Encoder::m_srcHeight;
-        g_BC6HEncode.m_quality    = CMP_Encoder::m_quality;
+        bc6h_encode->m_src_width  = CMP_Encoder::m_srcWidth;
+        bc6h_encode->m_src_height = CMP_Encoder::m_srcHeight;
+        bc6h_encode->m_quality    = CMP_Encoder::m_quality;
     }
 
     // Note in data is expected to be float type
@@ -222,7 +215,7 @@ int BC6H_EncodeClass::CompressBlock(void* in, void* out, void* blockoptions)
         BC6HEncode_local.din[i][3] = 0.0;  //force alpha channel to 0.0 as bc6 does not process alpha channel
     }
 
-    CompressBlockBC6_Internal((unsigned char*)out, 0, &BC6HEncode_local, &g_BC6HEncode);
+    CompressBlockBC6_Internal((unsigned char*)out, 0, &BC6HEncode_local, bc6h_encode);
     return 0;
 }
 
@@ -255,9 +248,10 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
     BC6H_Encode_local BC6HEncode_local;
 
     memset(&BC6HEncode_local, 0, sizeof(BC6H_Encode_local));
-    g_BC6HEncode.m_src_width  = m_srcWidth;
-    g_BC6HEncode.m_src_height = m_srcHeight;
-    g_BC6HEncode.m_quality    = m_quality;
+    BC6H_Encode* bc6h_encode  = reinterpret_cast<BC6H_Encode*>(&m_KernelOptions->data);
+    bc6h_encode->m_src_width  = m_srcWidth;
+    bc6h_encode->m_src_height = m_srcHeight;
+    bc6h_encode->m_quality    = m_quality;
 
     CGU_UINT32 stride          = m_srcWidth * BYTEPP;
     CGU_UINT32 srcOffset       = (xBlock * BlockX * BYTEPP) + (yBlock * stride * BlockY);
@@ -284,7 +278,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[i * BlockX + j][0] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[i * BlockX + j][0] = -BC6HEncode_local.din[i * BlockX + j][0];
                     else
                         BC6HEncode_local.din[i * BlockX + j][0] = 0.0;
@@ -294,7 +288,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[i * BlockX + j][1] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[i * BlockX + j][1] = -BC6HEncode_local.din[i * BlockX + j][1];
                     else
                         BC6HEncode_local.din[i * BlockX + j][1] = 0.0;
@@ -304,7 +298,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[i * BlockX + j][2] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[i * BlockX + j][2] = -BC6HEncode_local.din[i * BlockX + j][2];
                     else
                         BC6HEncode_local.din[i * BlockX + j][2] = 0.0;
@@ -331,7 +325,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[j * BlockX + i][0] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[j * BlockX + i][0] = -BC6HEncode_local.din[j * BlockX + i][0];
                     else
                         BC6HEncode_local.din[j * BlockX + i][0] = 0.0;
@@ -341,7 +335,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[j * BlockX + i][1] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[j * BlockX + i][1] = -BC6HEncode_local.din[j * BlockX + i][1];
                     else
                         BC6HEncode_local.din[j * BlockX + i][1] = 0.0;
@@ -351,7 +345,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
                 BC6HEncode_local.din[j * BlockX + i][2] = (srcpix).bits();
                 if ((srcpix).isNan() || srcpix < 0.00001f)
                 {
-                    if (g_BC6HEncode.m_isSigned)
+                    if (bc6h_encode->m_isSigned)
                         BC6HEncode_local.din[j * BlockX + i][2] = -BC6HEncode_local.din[j * BlockX + i][2];
                     else
                         BC6HEncode_local.din[j * BlockX + i][2] = 0.0;
@@ -366,7 +360,7 @@ int BC6H_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, vo
             PadBlock(j, BlockX, BlockY, 4, (CMP_FLOAT*)BC6HEncode_local.din);
     }
 
-    CompressBlockBC6_Internal((unsigned char*)cmpout, destI, &BC6HEncode_local, &g_BC6HEncode);
+    CompressBlockBC6_Internal((unsigned char*)cmpout, destI, &BC6HEncode_local, bc6h_encode);
     return (0);
 }
 //============================= BC6H Codec Host Code ====================================

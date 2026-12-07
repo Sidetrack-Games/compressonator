@@ -57,6 +57,7 @@ class PluginDetails
 public:
     PluginDetails()
     {
+        instance = nullptr;
         clearMembers();
     }
     ~PluginDetails();
@@ -93,6 +94,10 @@ public:
     {
         return pluginOptions;
     }
+    void* getInstance()
+    {
+        return instance;
+    }
     void               setName(char* nm);
     void               setUUID(char* nm);
     void               setType(char* nm);
@@ -118,6 +123,12 @@ private:
         pluginCategory[0] = 0;
         pluginOptions     = 0;
         funcHandle        = NULL;
+
+        if (instance)
+        {
+            static_cast<PluginBase*>(instance)->destroy();
+            instance = nullptr;
+        }
     }
 
     char          filename[MAX_PLUGIN_FILENAME_STR];
@@ -126,6 +137,7 @@ private:
     char          pluginUUID[MAX_PLUGIN_UUID_STR];
     char          pluginCategory[MAX_PLUGIN_CATEGORY_STR];
     unsigned long pluginOptions;
+    void*         instance;
 
 #ifdef _WIN32
     HINSTANCE dllHandle;

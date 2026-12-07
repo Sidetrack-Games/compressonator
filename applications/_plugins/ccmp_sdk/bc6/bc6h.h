@@ -63,9 +63,6 @@ public:
     void  TC_End();
 
 private:
-    KernelOptions* m_KernelOptions;
-    void           InitCodecDefaults();
-    bool           InitCodecDone;
     CMIPS*         CMips = nullptr;
 };
 
@@ -80,11 +77,6 @@ class BC6H_EncodeClass : public CMP_Encoder
 };
 
 extern void* make_Plugin_BC6H();
-
-namespace BC6H_FILE
-{
-BC6H_Encode g_BC6HEncode;
-}
 
 //============================= BC6H Codec Host Code ====================================
 void init_ramps(BC6H_Encode* BC6HEncode);

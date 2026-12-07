@@ -127,6 +127,10 @@ public:
     {
     }
     virtual int TC_PluginGetVersion(TC_PluginVersion* pPluginVersion) = 0;
+    virtual void destroy()
+    {
+        delete this;
+    }
 };
 
 typedef void* (*PLUGIN_FACTORYFUNC)();

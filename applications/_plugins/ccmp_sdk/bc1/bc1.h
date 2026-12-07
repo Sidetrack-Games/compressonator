@@ -58,12 +58,12 @@ public:
     void  TC_End();
 
 private:
-    KernelOptions* m_KernelOptions;
     CMIPS*         CMips = nullptr;
 };
 
 class BC1_EncodeClass : public CMP_Encoder
 {
+public:
     int CompressBlock(CGU_UINT32 xBlock, CGU_UINT32 yBlock, void* in, void* out);
     int CompressBlock(void* in, void* out, void* blockoptions);
     int DecompressBlock(CGU_UINT32 xBlock, CGU_UINT32 yBlock, void* in, void* out);

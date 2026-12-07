@@ -412,13 +412,13 @@ CMP_ERROR CMP_API CMP_GetDeviceInfo(KernelDeviceInfo* pDeviceInfo)
     return CMP_OK;
 }
 
-CMP_ERROR CMP_API CMP_CompressTexture(KernelOptions* options, CMP_MipSet srcMipSet, CMP_MipSet dstMipSet, CMP_Feedback_Proc pFeedback)
+CMP_ERROR CMP_API CMP_CompressTexture(KernelOptions* options, ComputeOptions* compute_options, CMP_MipSet srcMipSet, CMP_MipSet dstMipSet, CMP_Feedback_Proc pFeedback)
 {
     CMP_ERROR result;
 
     if (g_ComputeBase)
     {
-        result = g_ComputeBase->TC_Compress(options, srcMipSet, dstMipSet, pFeedback);
+        result = g_ComputeBase->TC_Compress(options, srcMipSet, dstMipSet, compute_options, pFeedback);
         if (result != CMP_OK)
             return (result);
     }
@@ -684,7 +684,7 @@ CMP_ERROR CMP_API CMP_ProcessTexture(CMP_MipSet* srcMipSet, CMP_MipSet* dstMipSe
             }
 
             // Do the compression
-            if (CMP_CompressTexture(&kernelOptions, *srcMipSet, *dstMipSet, pFeedbackProc) != CMP_OK)
+            if (CMP_CompressTexture(&kernelOptions, &options, *srcMipSet, *dstMipSet, pFeedbackProc) != CMP_OK)
             {
                 CMP_DestroyComputeLibrary(true);
                 PrintInfo("Failed to run compute plugin: CPU will be used for compression.\n");

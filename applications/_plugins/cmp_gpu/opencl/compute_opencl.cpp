@@ -392,7 +392,6 @@ void COpenCL::SetComputeOptions(ComputeOptions* CLOptions)
 
 COpenCL::COpenCL(void* kerneloptions)
 {
-    m_kernel_options = (KernelOptions*)kerneloptions;
     Init();
 }
 
@@ -1165,7 +1164,7 @@ const char* COpenCL::GetVersion()
     return m_version.c_str();
 }
 
-CMP_ERROR COpenCL::Compress(KernelOptions* KernelOptions, MipSet& srcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback = NULL)
+CMP_ERROR COpenCL::Compress(KernelOptions* KernelOptions, MipSet& srcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions)
 {
     bool newFormat = false;
     if (m_codecFormat != destTexture.m_format)

@@ -41,8 +41,6 @@ void* make_Plugin_BC7()
 #define GPU_OCL_BC7_COMPUTEFILE "./compressonator/plugins/Compute/BC7_Encode_kernel.cpp"
 #define GPU_DXC_BC7_COMPUTEFILE "./compressonator/plugins/Compute/BC7_Encode_kernel.hlsl"
 
-BC7_Encode g_BC7Encode;
-
 #ifdef _WIN32
 static LARGE_INTEGER frequency = {0};
 #endif
@@ -121,13 +119,22 @@ extern "C" CGU_INT timerSummary()
 // on all indexs
 CGU_FLOAT g_HIGHQUALITY_THRESHOLD = 0.7f;
 
+extern void init_BC7ramps();
+
 Plugin_BC7::Plugin_BC7()
 {
-    m_KernelOptions = NULL;
 #ifdef _WIN32
     if (frequency.QuadPart == 0)
         QueryPerformanceFrequency(&frequency);
 #endif
+
+#ifdef USE_ASPM_CODE
+    // Init SSEn, AVXn,.. ramps
+    aspm::init_ramps();
+#endif
+
+    // Init CPU ramps
+    init_BC7ramps();
 }
 
 Plugin_BC7::~Plugin_BC7()
@@ -181,8 +188,6 @@ char* Plugin_BC7::TC_ComputeSourceFile(unsigned int Compute_type)
     return ("");
 }
 
-extern void init_BC7ramps();
-
 void* Plugin_BC7::TC_Create()
 {
     BC7_EncodeClass* encoder = new BC7_EncodeClass();
@@ -200,45 +205,41 @@ void Plugin_BC7::TC_Destroy(void* codec)
     }
 }
 
+static_assert(sizeof(KernelOptions::data) >= sizeof(BC7_Encode), "KernelOptions data too small for BC7");
+
 int Plugin_BC7::TC_Init(void* kernel_options)
 {
     if (!kernel_options)
         return (-1);
-    m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
+    KernelOptions* m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
 
-#ifdef USE_ASPM_CODE
-    // Init SSEn, AVXn,.. ramps
-    aspm::init_ramps();
-#endif
-
-    // Init CPU ramps
-    init_BC7ramps();
-
-    m_KernelOptions->data = &g_BC7Encode;
+    //m_KernelOptions->data = &g_BC7Encode;
+    BC7_Encode* options   = reinterpret_cast<BC7_Encode*>(&m_KernelOptions->data);
+    memset(options, 0, sizeof(BC7_Encode));
     m_KernelOptions->size = sizeof(BC7_Encode);
 
     if (m_KernelOptions->fquality > 1.0)
-        g_BC7Encode.quality = 1.0f;
+        options->quality = 1.0f;
     else if (m_KernelOptions->fquality < 0.051)
-        g_BC7Encode.quality = 0.05f;
+        options->quality = 0.05f;
     else
-        g_BC7Encode.quality = m_KernelOptions->fquality;
+        options->quality = m_KernelOptions->fquality;
 
     //BC7 Encoding modes                      76543210
-    g_BC7Encode.validModeMask = 0b11111111;
+    options->validModeMask = 0b11111111;
 
     // User can set options to enable various block modes based on alpha values
-    g_BC7Encode.imageNeedsAlpha = FALSE;
-    g_BC7Encode.colourRestrict  = FALSE;
-    g_BC7Encode.alphaRestrict   = FALSE;
-    g_BC7Encode.channels        = 4;
+    options->imageNeedsAlpha    = FALSE;
+    options->colourRestrict     = FALSE;
+    options->alphaRestrict      = FALSE;
+    options->channels           = 4;
 
     CGU_FLOAT u_minThreshold = 5.0f;
     CGU_FLOAT u_maxThreshold = 65.0f;  // Lowing this improves SSIM
 
-    g_BC7Encode.errorThreshold = u_maxThreshold * (1.0f - g_BC7Encode.quality);
-    if (g_BC7Encode.quality > BC7_qFAST_THRESHOLD)  // Using this to match performance and quality of CPU code
-        g_BC7Encode.errorThreshold = u_minThreshold;
+    options->errorThreshold = u_maxThreshold * (1.0f - options->quality);
+    if (options->quality > BC7_qFAST_THRESHOLD)  // Using this to match performance and quality of CPU code
+        options->errorThreshold = u_minThreshold;
 
     return (0);
 }
@@ -379,6 +380,7 @@ int BC7_EncodeClass::CompressBlock(unsigned int xBlock, unsigned int yBlock, voi
             PadBlock(j, BlockX, BlockY, 4, (CGU_UINT8*)srcData);
     }
 
-    CompressBlockBC7_Internal((CGU_UINT8(*)[4])srcData, (unsigned char*)out + destI, &g_BC7Encode);
+    BC7_Encode* options = reinterpret_cast<BC7_Encode*>(&m_KernelOptions->data);
+    CompressBlockBC7_Internal((CGU_UINT8(*)[4])srcData, (unsigned char*)out + destI, options);
     return (0);
 }

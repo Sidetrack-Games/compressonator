@@ -330,7 +330,8 @@ struct KernelOptions
     //private: data settings: Do not use it will be removed from this interface!
     //-------------------------------------------------------------------------------
     CMP_UINT size;     // Size of *data
-    void*    data;     // Data to pass down from CPU to kernel
+    //void*    data;     // Data to pass down from CPU to kernel
+    char     data[64];
     void*    dataSVM;  // Data allocated as Shared by CPU and GPU (used only when code is running in 64bit and devices support SVM)
     char*    srcfile;  // Shader source file location
 };
@@ -1055,7 +1056,7 @@ CMP_ERROR CMP_API CMP_ConvertMipTexture(CMP_MipSet* p_MipSetIn, CMP_MipSet* p_Mi
 CMP_ERROR CMP_API  CMP_LoadTexture(const char* sourceFile, CMP_MipSet* pMipSet);
 CMP_ERROR CMP_API  CMP_SaveTexture(const char* destFile, CMP_MipSet* pMipSet);
 CMP_ERROR CMP_API  CMP_ProcessTexture(CMP_MipSet* srcMipSet, CMP_MipSet* dstMipSet, KernelOptions kernelOptions, CMP_Feedback_Proc pFeedbackProc);
-CMP_ERROR CMP_API  CMP_CompressTexture(KernelOptions* options, CMP_MipSet srcMipSet, CMP_MipSet dstMipSet, CMP_Feedback_Proc pFeedback);
+CMP_ERROR CMP_API  CMP_CompressTexture(KernelOptions* options, ComputeOptions* compute_options, CMP_MipSet srcMipSet, CMP_MipSet dstMipSet, CMP_Feedback_Proc pFeedback);
 CMP_VOID CMP_API   CMP_Format2FourCC(CMP_FORMAT format, CMP_MipSet* pMipSet);
 CMP_FORMAT CMP_API CMP_ParseFormat(char* pFormat);
 CMP_INT CMP_API    CMP_NumberOfProcessors();

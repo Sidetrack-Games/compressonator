@@ -591,6 +591,10 @@ void* PluginManager::GetPlugin(char* type, const char* name)
         //printf("%2d getPlugin(Type %s name %s) == [%s,%s] \n", i, getPluginType(i), getPluginName(i), type, name);
         if ((strcmp(getPluginType(i), type) == 0) && (strcmp(getPluginName(i), name) == 0))
         {
+            if (pPlugin->getInstance())
+            {
+                return pPlugin->getInstance();
+            }
             return ((void*)makeNewPluginInstance(i));
         }
     }
@@ -838,7 +842,10 @@ void* PluginDetails::makeNewInstance()
                 if (plugin->TC_PluginGetVersion(&version) != PE_OK || version.dwAPIVersionMajor != TC_API_VERSION_MAJOR)
                     return NULL;
 
-                return plugin.release();
+                PluginBase* plugin_base = plugin.release();
+
+                instance = plugin_base;
+                return plugin_base;
             }
         }
 #endif

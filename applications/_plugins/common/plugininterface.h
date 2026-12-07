@@ -75,6 +75,7 @@ public:
         m_ydim                  = 4;
         m_zdim                  = 1;
         m_quality               = 0.05f;
+        m_KernelOptions         = nullptr;
     };
     ~CMP_Encoder() {};
 
@@ -118,7 +119,8 @@ public:
     unsigned int m_ydim;
     unsigned int m_zdim;
     // Compression quality to apply during compression
-    float m_quality;
+    float          m_quality;
+    KernelOptions* m_KernelOptions;
 };
 
 class PluginInterface_Vision : PluginBase

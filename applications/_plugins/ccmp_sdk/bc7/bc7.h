@@ -75,7 +75,6 @@ public:
     void  TC_End();
 
 private:
-    KernelOptions* m_KernelOptions;
     CMIPS*         CMips = nullptr;
 };
 

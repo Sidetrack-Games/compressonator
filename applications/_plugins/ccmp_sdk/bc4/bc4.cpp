@@ -40,8 +40,6 @@ void* make_Plugin_BC4_S()
 }
 #endif
 
-CMP_BC15Options g_BC4Encode;
-
 #define GPU_OCL_BC4_COMPUTEFILE "./compressonator/plugins/Compute/BC4_Encode_kernel.cpp"
 #define GPU_DXC_BC4_COMPUTEFILE "./compressonator/plugins/Compute/BC4_Encode_kernel.hlsl"
 
@@ -51,7 +49,6 @@ extern void CompressBlockBC4_Internal(const CMP_Vec4uc                  srcBlock
 
 Plugin_BC4::Plugin_BC4()
 {
-    m_KernelOptions = NULL;
 }
 
 Plugin_BC4::~Plugin_BC4()
@@ -109,18 +106,18 @@ int Plugin_BC4::TC_Init(void* kernel_options)
 {
     if (!kernel_options)
         return (-1);
-    m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
+    KernelOptions* m_KernelOptions = reinterpret_cast<KernelOptions*>(kernel_options);
 
-    memset(&g_BC4Encode, 0, sizeof(CMP_BC15Options));
-    SetDefaultBC15Options(&g_BC4Encode);
-    g_BC4Encode.m_src_width  = m_KernelOptions->width;
-    g_BC4Encode.m_src_height = m_KernelOptions->height;
-    g_BC4Encode.m_fquality   = m_KernelOptions->fquality;
-    g_BC4Encode.m_bIsSNORM   = (m_KernelOptions->format == CMP_FORMAT_BC4_S);
-    g_BC4Encode.m_sintsrc    = (m_KernelOptions->srcformat == CMP_FORMAT_RGBA_8888_S);
+    CMP_BC15Options* options = reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data);
+    m_KernelOptions->size = sizeof(CMP_BC15Options);
 
-    m_KernelOptions->data = &g_BC4Encode;
-    m_KernelOptions->size = sizeof(g_BC4Encode);
+    memset(options, 0, sizeof(CMP_BC15Options));
+    SetDefaultBC15Options(options);
+    options->m_src_width  = m_KernelOptions->width;
+    options->m_src_height = m_KernelOptions->height;
+    options->m_fquality   = m_KernelOptions->fquality;
+    options->m_bIsSNORM   = (m_KernelOptions->format == CMP_FORMAT_BC4_S);
+    options->m_sintsrc    = (m_KernelOptions->srcformat == CMP_FORMAT_RGBA_8888_S);
 
     return (0);
 }
@@ -263,6 +260,7 @@ int BC4_EncodeClass::CompressBlock(CGU_UINT32 xBlock, CGU_UINT32 yBlock, void* s
             PadBlock(j, BlockX, BlockY, 4, (CMP_BYTE*)srcData);
     }
 
-    CompressBlockBC4_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], &g_BC4Encode);
+    CMP_BC15Options* options = reinterpret_cast<CMP_BC15Options*>(&m_KernelOptions->data);
+    CompressBlockBC4_Internal(srcData, (CGU_UINT32*)&compressedBlocks[destI], options);
     return (0);
 }
