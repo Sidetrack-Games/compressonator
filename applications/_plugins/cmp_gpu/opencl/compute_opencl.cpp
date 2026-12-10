@@ -278,985 +278,364 @@ void PrintOCLError(cl_int error)
 
 //====================================== Framework Common Interfaces : OpenCL Compute  ==========================================
 
-void COpenCL::Init()
+COpenCL::COpenCL()
 {
-    query_timer::Initialize();
+    _device_id = nullptr;
 
-    m_initDeviceOk              = false;
-    m_programRun                = false;
-    m_codecFormat               = CMP_FORMAT_Unknown;
-    m_num_blocks                = 0;
-    m_CmpMTxPerSec              = 0;
-    m_computeShaderElapsedMS    = 0.0f;
-    m_platform_id               = NULL;
-    m_device_id                 = NULL;
-    m_num_platforms             = 0;
-    m_command_queue             = NULL;
-    m_kernel                    = NULL;
-    m_device_destination_buffer = NULL;
-    m_device_source_buffer      = NULL;
-    m_Source_Info_buffer        = NULL;
-    m_Encoder_buffer            = NULL;
-    m_program_encoder           = NULL;
-    m_context                   = NULL;
-    m_svmSupport                = false;
-    m_svmData                   = NULL;
-    p_program.buffer            = NULL;
-    ocl_time_device             = 0;
-    m_deviceName                = "";
-    m_version                   = "";
-    m_driverVersion             = "";
-    m_maxUCores                 = 12;
-
-    //-------------------------
-    // OpenCL compiler options
-    //-------------------------
-    long cmp_opt_size    = sizeof(m_compile_options);
-    m_compile_options[0] = 0;
-
-    // Make all warnings into errors, use -w to Inhitit all warning messages
-    // strncat_s(m_compile_options, cmp_opt_size, "-Werror ", _TRUNCATE);
-
-    // single and double precision denormalized numbers may be flushed to zero
-    strncat_s(m_compile_options, cmp_opt_size, "-cl-denorms-are-zero ", _TRUNCATE);
-
-    // Looks for additional include file in this sub-folder. The kernels ship with the
-    // application, so prefer the install directory over the current working directory.
-    const std::string kernelIncludeDir = CMP_ResolveInstallPath("./compressonator/plugins/Compute");
-    if (!kernelIncludeDir.empty() && kernelIncludeDir != "./compressonator/plugins/Compute")
-    {
-        // Appended as a single unit: truncating part way through the path would drop the
-        // closing quote and make every later kernel build fail with an opaque compiler error.
-        const std::string includeOption = "-I \"" + kernelIncludeDir + "\" ";
-        if ((strlen(m_compile_options) + includeOption.length()) < (size_t)cmp_opt_size)
-            strncat_s(m_compile_options, cmp_opt_size, includeOption.c_str(), _TRUNCATE);
-        else
-            PrintCL("Kernel include path is too long for the compiler options, using the working directory instead\n");
-    }
-    strncat_s(m_compile_options, cmp_opt_size, "-I ./compressonator/Plugins/Compute/ ", _TRUNCATE);
-
-    // Use this to debug with CodeXL or other debuggers
-    // This option disables all optimizations
-    // strncat_s(m_compile_options, cmp_opt_size, "-g -cl-opt-disable", _TRUNCATE);
-
-    // User override options set after this init call
-    m_force_rebuild = false;
-}
-
-COpenCL::COpenCL(ComputeOptions CLOptions)
-{
-    Init();
-    m_force_rebuild = CLOptions.force_rebuild;
+    init_opencl();
 }
 
 COpenCL::~COpenCL()
 {
-    // Objects must be released in reverse creation order, with the context last: its child
-    // objects hold implicit references that keep the context - and the driver's worker and
-    // JIT compiler threads - alive. Cleanup is also unconditional here; gating it on
-    // m_programRun leaked every object whenever an encode failed part way through, which
-    // left those driver threads running until DLL unload.
-    if (m_command_queue)
-        clFinish(m_command_queue);
-
-#ifdef ENABLE_SVM
-    if (m_context && m_svmData)
+    for (auto& program : _program_cache)
     {
-        clSVMFree(m_context, m_svmData);
-        m_svmData = NULL;
+        clReleaseProgram(program.second);
     }
-#endif
+    _program_cache.clear();
 
-    CleanUpKernelAndIOBuffers();
-    CleanUpProgramEncoder();
-
-    // Hands back the resources held by the OpenCL JIT compiler at a controlled point,
-    // instead of leaving them for the driver to reclaim while the DLL is being unloaded.
-    if (m_platform_id)
-        clUnloadPlatformCompiler(m_platform_id);
-
-    if (m_context)
+    for (cl_command_queue queue : _command_queues)
     {
-        clReleaseContext(m_context);
-        m_context = NULL;
+        clReleaseCommandQueue(queue);
     }
+    _command_queues.clear();
 
-    m_programRun   = false;
-    m_initDeviceOk = false;
+    clReleaseContext(_opencl_context);
+    _opencl_context = nullptr;
+
+    clReleaseDevice(_device_id);
+    _device_id = nullptr;
 }
 
-void COpenCL::SetComputeOptions(ComputeOptions* CLOptions)
+void CL_CALLBACK opencl_context_error(const char* errinfo, const void* private_info, size_t cb, void* user_data)
 {
-    m_force_rebuild = CLOptions->force_rebuild;
+    OutputDebugStringA(errinfo);
 }
 
-COpenCL::COpenCL(void* kerneloptions)
+void COpenCL::init_opencl()
 {
-    Init();
-}
+    cl_int result = CL_SUCCESS;
 
-// Handles are cleared as they are released so that both cleanup calls stay idempotent and
-// safe to call on a partially constructed device.
-void COpenCL::CleanUpProgramEncoder()
-{
-    // Encoder Program & Buffer
-    if (p_program.buffer)
-    {
-        delete[] p_program.buffer;
-        p_program.buffer = NULL;
-    }
-    if (m_program_encoder)
-    {
-        clReleaseProgram(m_program_encoder);
-        m_program_encoder = NULL;
-    }
-}
+    cl_platform_id platforms[MAX_PLATFORMS]{};
+    cl_uint        num_platforms = 0;
 
-void COpenCL::CleanUpKernelAndIOBuffers()
-{
-    // IO Buffers
-    if (m_Encoder_buffer)
-    {
-        clReleaseMemObject(m_Encoder_buffer);
-        m_Encoder_buffer = NULL;
-    }
-    if (m_Source_Info_buffer)
-    {
-        clReleaseMemObject(m_Source_Info_buffer);
-        m_Source_Info_buffer = NULL;
-    }
-    if (m_device_destination_buffer)
-    {
-        clReleaseMemObject(m_device_destination_buffer);
-        m_device_destination_buffer = NULL;
-    }
-    if (m_device_source_buffer)
-    {
-        clReleaseMemObject(m_device_source_buffer);
-        m_device_source_buffer = NULL;
-    }
+    result = clGetPlatformIDs(MAX_PLATFORMS, platforms, &num_platforms);
 
-    // Kernel and the queue that referenced the buffers above
-    if (m_kernel)
+    for (cl_uint i = 0; i < num_platforms; i++)
     {
-        clReleaseKernel(m_kernel);
-        m_kernel = NULL;
-    }
-    if (m_command_queue)
-    {
-        clReleaseCommandQueue(m_command_queue);
-        m_command_queue = NULL;
-    }
-}
+        cl_device_id device = nullptr;
 
-bool COpenCL::GetPlatformID()
-{
-    //QUERY_PERFORMANCE("Get Platform ID ");
-
-    m_result = clGetPlatformIDs(MAX_PLATFORMS, m_platform_ids, &m_num_platforms);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to get the GPU platforms!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-    return true;
-}
-
-bool COpenCL::SearchForGPU()
-{
-    for (uint32_t i = 0; i < m_num_platforms; i++)
-    {
-        // Get the device ids.
-        m_result = clGetDeviceIDs(m_platform_ids[i], CL_DEVICE_TYPE_GPU, 1, &m_device_id, NULL);
-        if (m_result == CL_SUCCESS)
+        result = clGetDeviceIDs(platforms[i], CL_DEVICE_TYPE_GPU, 1, &device, nullptr);
+        if (result == CL_SUCCESS)
         {
-            m_platform_id = m_platform_ids[i];
+            _device_id = device;
             break;
         }
 
-    }  // end for
-
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to get a GPU device!\n");
-        PrintOCLError(m_result);
-        return false;
     }
 
-    return true;
+    char device_name[256]{};
+    char device_vendor[256]{};
+    char opencl_version[256]{};
+    char driver_version[256]{};
+    
+    if (clGetDeviceInfo(_device_id, CL_DEVICE_NAME, sizeof(device_name), &device_name, nullptr) == CL_SUCCESS)
+        _device_name = device_name;
+    
+    if (clGetDeviceInfo(_device_id, CL_DEVICE_VENDOR, sizeof(device_vendor), &device_vendor, nullptr) == CL_SUCCESS)
+        _device_vendor = device_vendor;
+    
+    if (clGetDeviceInfo(_device_id, CL_DEVICE_OPENCL_C_VERSION, sizeof(opencl_version), &opencl_version, nullptr) == CL_SUCCESS)
+        _opencl_version = opencl_version;
+    
+    if (clGetDeviceInfo(_device_id, CL_DRIVER_VERSION, sizeof(driver_version), &driver_version, nullptr) == CL_SUCCESS)
+        _driver_version = driver_version;
+
+    cl_uint device_compute_units = 0;
+
+    if (clGetDeviceInfo(_device_id, CL_DEVICE_MAX_COMPUTE_UNITS, sizeof(device_compute_units), &device_compute_units, nullptr) == CL_SUCCESS)
+        _num_compute_units = device_compute_units;
+
+    _opencl_context = clCreateContext(nullptr, 1, &_device_id, &opencl_context_error, nullptr, &result);
 }
 
-bool COpenCL::GetDeviceInfo()
+float COpenCL::GetProcessElapsedTimeMS()
 {
-    // Show the device info.
-    char device_name[256] = {0};
-    if (clGetDeviceInfo(m_device_id, CL_DEVICE_NAME, sizeof(device_name), device_name, NULL) == CL_SUCCESS)
-        m_deviceName = device_name;
-
-    char openclVersion[1024];
-    if (clGetDeviceInfo(m_device_id, CL_DEVICE_OPENCL_C_VERSION, sizeof(openclVersion), openclVersion, NULL) == CL_SUCCESS)
-        m_version = openclVersion;
-
-    char driverVersion[256] = {0};
-    if (clGetDeviceInfo(m_device_id, CL_DRIVER_VERSION, sizeof(driverVersion), driverVersion, NULL) == CL_SUCCESS)
-        m_driverVersion = driverVersion;
-
-    if (clGetDeviceInfo(m_device_id, CL_DEVICE_MAX_COMPUTE_UNITS, sizeof(m_maxUCores), &m_maxUCores, NULL) != CL_SUCCESS)
-        m_maxUCores = 12;
-
-    // long long GlobalMem;
-    // clGetDeviceInfo(m_device_id, CL_DEVICE_GLOBAL_MEM_SIZE, sizeof(long long), &GlobalMem, NULL);
-    // PrintCL("Device Global Mem: %I64d Bytes\n", GlobalMem);
-    //
-    // long long LocalMem;
-    // clGetDeviceInfo(m_device_id, CL_DEVICE_LOCAL_MEM_SIZE, sizeof(long long), &LocalMem, NULL);
-    // PrintCL("Device Local  Mem: %I64d Bytes\n", LocalMem);
-    //
-    // size_t MaxWorkGroupSize;
-    // clGetDeviceInfo(m_device_id, CL_DEVICE_MAX_WORK_GROUP_SIZE, sizeof(int), &MaxWorkGroupSize, NULL);
-    // PrintCL("Max work Groups  :%ld\n", MaxWorkGroupSize);
-    //
-    // cl_ulong MaxConstDataSize;
-    // clGetDeviceInfo(m_device_id, CL_DEVICE_MAX_CONSTANT_BUFFER_SIZE, sizeof(cl_ulong), &MaxConstDataSize, NULL);
-    // PrintCL("Max Const Data   : %ld Bytes\n", MaxConstDataSize);
-
-#ifdef ENABLE_SVM
-    // SVM Support
-    cl_device_svm_capabilities caps;
-    clGetDeviceInfo(m_device_id, CL_DEVICE_SVM_CAPABILITIES, sizeof(cl_device_svm_capabilities), &caps, NULL);
-    if (caps > 0)
-    {
-        m_svmSupport = true;
-        PrintCL("SVM Course Grain Buffer Support: %s\n", (caps & CL_DEVICE_SVM_COARSE_GRAIN_BUFFER) ? "Yes" : "No");
-        PrintCL("SVM Fine Grain Buffer Support  : %s\n", (caps & CL_DEVICE_SVM_FINE_GRAIN_BUFFER) ? "Yes" : "No");
-        PrintCL("SVM Fine Grain System Support  : %s\n", (caps & CL_DEVICE_SVM_FINE_GRAIN_SYSTEM) ? "Yes" : "No");
-        PrintCL("SVM Atomics                    : %s\n", (caps & CL_DEVICE_SVM_ATOMICS) ? "Yes" : "No");
-    }
-#endif
-
-    return true;
+    return 0;
 }
 
-bool COpenCL::CreateContext()
+float COpenCL::GetMTxPerSec()
 {
-    // Create a context.
-    m_context = clCreateContext(NULL, 1, &m_device_id, NULL, NULL, &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to create a context!\n");
-        return false;
-    }
-    return true;
+    return 0;
 }
 
-long COpenCL::file_size(FILE* p_file)
+int COpenCL::GetBlockSize()
 {
-    // Get the size of the program.
-    if (fseek(p_file, 0, SEEK_END) != 0)
+    return 0;
+}
+
+int COpenCL::GetMaxUCores()
+{
+    return 0;
+}
+
+const char* COpenCL::GetDeviceName()
+{
+    return "";
+}
+
+const char* COpenCL::GetVersion()
+{
+    return "";
+}
+
+long get_file_size(FILE* file)
+{
+    long tell = ftell(file);
+    if (fseek(file, 0, SEEK_END) != 0)
         return 0;
-    long program_size = ftell(p_file);
-    fseek(p_file, 0, SEEK_SET);
+    long size = ftell(file);
+    fseek(file, tell, SEEK_SET);
 
-    return program_size;
+    return size;
 }
 
-std::string COpenCL::BinaryCacheFilePath() const
+cl_program COpenCL::compile_program(const std::string& path, bool force_rebuild)
 {
-    // A cached binary is only valid for the device and driver that produced it, so both are
-    // part of the name: a GPU swap or driver upgrade then misses the cache instead of feeding
-    // stale machine code to clCreateProgramWithBinary().
-    std::string deviceKey = m_deviceName + "_" + m_driverVersion;
-    for (std::size_t i = 0; i < deviceKey.length(); ++i)
+    std::lock_guard<std::mutex> lock(_program_cache_mutex);
+
+    if (!force_rebuild && _program_cache.count(path) != 0)
+        return _program_cache[path];
+
+    std::string compile_options = "-cl-denorms-are-zero -I \"" + CMP_ResolveInstallPath("./compressonator/plugins/compute") + "\"";
+
+    std::string cached_path = binary_cache_file_path(path);
+
+    force_rebuild = force_rebuild || cmp_recompile_shader(path, cached_path);
+    
+    cl_int     result          = CL_SUCCESS;
+    cl_program created_program = nullptr;
+
+    std::string source_file;
+    FILE* source_file_handle = fopen(path.c_str(), "rb");
+    if (!source_file_handle)
     {
-        const char character = deviceKey[i];
-        if (!isalnum((unsigned char)character) && character != '.' && character != '-')
-            deviceKey[i] = '_';
+        return nullptr;
     }
+    source_file.resize(get_file_size(source_file_handle));
 
-    return CMP_GetShaderCacheFilePath(m_source_file, "." + deviceKey + ".cmp");
-}
-
-bool COpenCL::load_file()
-{
-#ifdef _DEBUG
-    PrintCL("Loading [%s]\n", m_source_file.c_str());
-#endif
-
-    errno_t fopen_result;
-
-    m_isBinary = false;
-
-    // Compiled kernels are cached under the user's application data folder: the
-    // install directory is read only for standard users.
-    const std::string binaryCacheFile = BinaryCacheFilePath();
-
-    if (!m_force_rebuild)
+    if (fread(&source_file[0], 1, source_file.size(), source_file_handle) != source_file.size())
     {
-        //===========================
-        // Try loading the Binary file
-        //===========================
-        FILE* p_file_bin = NULL;
-        bool  rebuild    = cmp_recompile_shader(m_source_file, binaryCacheFile);
-
-        if (!rebuild)
-        {
-#ifdef _WIN32
-            fopen_result = fopen_s(&p_file_bin, binaryCacheFile.c_str(), "rb");
-            if (fopen_result != 0)
-                rebuild = true;
-#else
-            p_file_bin = fopen(binaryCacheFile.c_str(), "rb");
-            if (p_file_bin == NULL)
-                rebuild = true;
-#endif
-        }
-
-        // Found a .cmp file use it
-        if (!rebuild)
-        {
-            // The cache lives in a user writable folder, so a damaged or tampered entry is
-            // expected rather than exceptional: discard it and recompile from source instead
-            // of failing the encode outright.
-            OpenCLBinary_Header BinFile_Header;
-            if (fread(&BinFile_Header, sizeof(OpenCLBinary_Header), 1, p_file_bin) != 1 || BinFile_Header.version != 1)
-            {
-                fclose(p_file_bin);
-                p_file_bin = NULL;
-                PrintCL("Cached kernel \"%s\" is unusable, rebuilding from source\n", binaryCacheFile.c_str());
-            }
-            else
-            {
-                const long cachedSize = file_size(p_file_bin) - (long)sizeof(OpenCLBinary_Header);
-
-                if (cachedSize > 0)
-                {
-                    unsigned char* cachedProgram = new (std::nothrow) unsigned char[cachedSize];
-
-                    if (cachedProgram != NULL)
-                    {
-                        // Reposition to bin data that is after header
-                        fseek(p_file_bin, sizeof(OpenCLBinary_Header), SEEK_SET);
-
-                        if (fread(cachedProgram, cachedSize, 1, p_file_bin) == 1)
-                        {
-                            // An unread buffer would leave the CRC at its seed, which GetCRC()
-                            // reports as 0 -- the value every pre-CRC cache header carries.
-                            CRC32 crc;
-                            crc.ProcessBuffer(cachedProgram, (int)cachedSize, 1);
-
-                            if (crc.GetCRC() == BinFile_Header.crc32)
-                            {
-                                fclose(p_file_bin);
-                                p_program.ubuffer = cachedProgram;
-                                m_program_size    = (size_t)cachedSize;
-                                m_isBinary        = true;
-                                return true;
-                            }
-                        }
-
-                        delete[] cachedProgram;
-                    }
-                }
-
-                fclose(p_file_bin);
-                p_file_bin = NULL;
-                PrintCL("Cached kernel \"%s\" failed its integrity check, rebuilding from source\n", binaryCacheFile.c_str());
-            }
-        }
-    }  // !m_force_rebuild
-
-    //===========================
-    // Try loading the source file
-    //===========================
-    FILE* p_file_src = NULL;
-    fopen_result     = fopen_s(&p_file_src, m_source_file.c_str(), "rb");
-    if (fopen_result == 0)
-    {
-        m_program_size = file_size(p_file_src);
-
-        if (m_program_size == 0)
-        {
-            fclose(p_file_src);
-            PrintCL("Failed to read \"%s\" file size!\n", m_source_file.c_str());
-            return false;
-        }
-
-        // Allocate memory for the program.
-        p_program.buffer = new char[m_program_size];
-
-        // Read the program in to memory.
-        size_t read_size = fread(p_program.buffer, m_program_size, 1, p_file_src);
-        if (read_size != 1)
-        {
-            fclose(p_file_src);
-            PrintCL("Failed to read \"%s\" in to memory!\n", m_source_file.c_str());
-            return false;
-        }
-
-        fclose(p_file_src);
-        return true;
+        return nullptr;
     }
+    fclose(source_file_handle);
+    source_file_handle = nullptr;
 
-    //===========================
-    // Failed to load the file
-    //===========================
-
-    return false;
-}
-
-bool COpenCL::Create_Program_File()
-{
-    //------------------------------
-    // Load the Source or Binary file
-    //------------------------------
-    load_file();
-
-    cl_int result;
-
-    if (!m_isBinary)
+    FILE* binary_file = fopen(cached_path.c_str(), "rb");
+    if (!force_rebuild && binary_file)
     {
-        // Create the program.
-        m_program_encoder = clCreateProgramWithSource(m_context, 1, const_cast<char const**>(&p_program.buffer), &m_program_size, &result);
-        if (result != CL_SUCCESS)
+        OpenCLBinary_Header header;
+        if (fread(&header, sizeof(OpenCLBinary_Header), 1, binary_file) != 1 || header.version != 1)
         {
-            PrintCL("Failed to create the program!\n");
-            PrintOCLError(result);
-            return false;
-        }
-
-        delete[] p_program.buffer;
-        p_program.buffer = NULL;
-
-        // Build the program.
-        result = clBuildProgram(m_program_encoder, 1, &m_device_id, m_compile_options, NULL, NULL);
-        if (result != CL_SUCCESS)
-        {
-            char message[LOG_BUFFER_SIZE];
-            result = clGetProgramBuildInfo(m_program_encoder, m_device_id, CL_PROGRAM_BUILD_LOG, LOG_BUFFER_SIZE, message, NULL);
-            if (result != CL_SUCCESS)
-                message[0] = char(0);
-            //PrintCL("Failed to build the program!\n%s",message);
-            printf("Failed to build the program!\n%s", message);
-            return false;
-        }
-
-        size_t compiled_size = 0;
-        result               = clGetProgramInfo(m_program_encoder, CL_PROGRAM_BINARY_SIZES, sizeof(compiled_size), &compiled_size, NULL);
-
-        uint8_t* p_binary = new uint8_t[compiled_size];
-        result            = clGetProgramInfo(m_program_encoder, CL_PROGRAM_BINARIES, sizeof(p_binary), &p_binary, NULL);
-
-        // Save the compiled code
-        const std::string binaryCacheFile = BinaryCacheFilePath();
-        FILE*             p_file          = NULL;
-#ifdef _WIN32
-        errno_t fopen_result = fopen_s(&p_file, binaryCacheFile.c_str(), "wb");
-        if (fopen_result != 0)
-            p_file = NULL;
-#else
-        p_file = fopen(binaryCacheFile.c_str(), "wb");
-#endif
-        if (p_file)
-        {
-            CRC32 crc;
-            crc.ProcessBuffer(p_binary, (int)compiled_size, 1);
-
-            OpenCLBinary_Header BinFile_Header;
-            BinFile_Header.version = 1;
-            BinFile_Header.crc32   = crc.GetCRC();
-            fwrite(&BinFile_Header, sizeof(OpenCLBinary_Header), 1, p_file);
-            fwrite(p_binary, compiled_size, 1, p_file);
-            fclose(p_file);
+            fclose(binary_file);
+            binary_file = nullptr;
         }
         else
-            PrintCL("Unable to cache the compiled kernel to \"%s\"\n", binaryCacheFile.c_str());
+        {
+            const long cached_size = get_file_size(binary_file) - sizeof(OpenCLBinary_Header);
 
-    }  // not precompiled code
-    else
+            if (cached_size > 0)
+            {
+                std::vector<char> cached_file;
+                cached_file.resize(cached_size);
+
+                fseek(binary_file, sizeof(OpenCLBinary_Header), SEEK_SET);
+
+                if (fread(cached_file.data(), cached_size, 1, binary_file) == 1)
+                {
+
+                    CRC32 crc;
+                    crc.ProcessBuffer(cached_file.data(), static_cast<int>(cached_file.size()), 1);
+                    crc.ProcessBuffer(source_file.data(), static_cast<int>(source_file.size()), 1);
+
+                    if (header.crc32 == crc.GetCRC())
+                    {
+                        // LOAD OPENCL BINARY
+
+                        size_t         size          = cached_file.size();
+                        const unsigned char* cached_data   = reinterpret_cast<unsigned char*>(cached_file.data());
+                        cl_int         binary_status = CL_SUCCESS;
+
+                        created_program = clCreateProgramWithBinary(_opencl_context, 1, &_device_id, &size, &cached_data, &binary_status, &result);
+
+                        result = clBuildProgram(created_program, 1, &_device_id, nullptr, nullptr, nullptr);
+                    }
+                
+                }
+            }
+        }
+    }
+    if (binary_file)
     {
-        // Create the program.
-        m_program_encoder = clCreateProgramWithBinary(m_context, 1, &m_device_id, &m_program_size, (const unsigned char**)&p_program.ubuffer, NULL, &result);
+        fclose(binary_file);
+        binary_file = nullptr;
+    }
+
+    if (!created_program)
+    {
+        // compile from source and save
+
+        const char* source = source_file.data();
+        const size_t source_size = source_file.size();
+        created_program = clCreateProgramWithSource(_opencl_context, 1, &source, &source_size, &result);
 
         if (result != CL_SUCCESS)
         {
-            PrintCL("Failed to load the binary program!\n");
-            PrintOCLError(result);
-            return false;
+            return nullptr;
         }
 
-        delete[] p_program.buffer;
-        p_program.buffer = NULL;
+        result = clBuildProgram(created_program, 1, &_device_id, compile_options.c_str(), nullptr, nullptr);
 
-        // Build the program.
-        result = clBuildProgram(m_program_encoder, 1, &m_device_id, NULL, NULL, NULL);
         if (result != CL_SUCCESS)
         {
-            PrintCL("Failed to build the program!\n");
-            PrintOCLError(result);
 
-            char message[128 * 1024];
-            result = clGetProgramBuildInfo(m_program_encoder, m_device_id, CL_PROGRAM_BUILD_LOG, sizeof(message), message, NULL);
+            char message[4096]{};
+            result = clGetProgramBuildInfo(created_program, _device_id, CL_PROGRAM_BUILD_LOG, sizeof(message), message, nullptr);
             if (result == CL_SUCCESS)
             {
                 PrintCL(message);
             }
 
-            return false;
+            return nullptr;
         }
+
+        size_t compiled_size = 0;
+        std::vector<char> compiled_shader;
+        result = clGetProgramInfo(created_program, CL_PROGRAM_BINARY_SIZES, sizeof(compiled_size), &compiled_size, nullptr);
+        compiled_shader.resize(compiled_size);
+        char* data = compiled_shader.data();
+        result = clGetProgramInfo(created_program, CL_PROGRAM_BINARIES, sizeof(char*), &data, nullptr);
+
+        binary_file = fopen(cached_path.c_str(), "wb");
+        if (binary_file)
+        {
+            CRC32 crc;
+            crc.ProcessBuffer(compiled_shader.data(), compiled_shader.size(), 1);
+            crc.ProcessBuffer(source_file.data(), source_file.size(), 1);
+
+            OpenCLBinary_Header header{};
+            header.version = 1;
+            header.crc32 = crc.GetCRC();
+
+            fwrite(&header, sizeof(OpenCLBinary_Header), 1, binary_file);
+            fwrite(compiled_shader.data(), compiled_shader.size(), 1, binary_file);
+            fclose(binary_file);
+            binary_file = nullptr;
+        }
+
+
     }
-    return true;
+
+    if (created_program)
+    {
+        if (_program_cache.count(path) != 0)
+        {
+            clReleaseProgram(_program_cache[path]);
+        }
+
+        _program_cache[path] = created_program;
+    }
+
+    return created_program;
+
+
 }
 
-bool COpenCL::CreateProgramEncoder()
+CMP_ERROR COpenCL::Compress(KernelOptions* kernelOptions, MipSet& srcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions)
 {
-    //    QUERY_PERFORMANCE("Create Program  ");
-    // Create the program.
-    if (!Create_Program_File())
+    Source_Info source_info{};
+
+    cl_uint width_in_blocks = 0;
+    cl_uint height_in_blocks = 0;
+
+    if (destTexture.m_nBlockWidth > 0)
     {
-        return false;
-    }
-    return true;
-}
-
-bool COpenCL::CreateIOBuffers()
-{
-#ifdef ENABLE_SVM
-    // AllocateBuffers()
-    // SVM
-    if (m_svmSupport && is64Bit() && (m_kernel_options->size > 0))
-    {
-        // initialize any device/SVM memory here.
-        m_svmData = clSVMAlloc(m_context, CL_MEM_READ_WRITE, m_kernel_options->size, NULL);
-        if (m_svmData == NULL)
-        {
-            PrintCL("Failed to allocate the Encode buffer on the device!\n");
-            return false;
-        }
-        m_kernel_options->dataSVM = m_svmData;
-    }
-#endif
-
-    // allocate device 32bit buffer for the image source
-    // idealy we want to not copy the buffer form host
-    // Look into the following options clmap  and CL_MEM_AMD_PERSISTANT
-    // Allocate the 32-bit source buffer in device memory.
-
-    m_device_source_buffer = clCreateBuffer(m_context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, m_source_buffer_size, (void*)m_psource, &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to allocate the source buffer on the device!\n");
-        return false;
-    }
-
-    m_Source_Info_buffer = clCreateBuffer(m_context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, sizeof(Source_Info), (void*)&m_SourceInfo, &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to allocate the source info buffer on the device!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-    // Allocate the destination buffer in device memory.
-    m_device_destination_buffer = clCreateBuffer(m_context, CL_MEM_WRITE_ONLY, m_destination_size, NULL, &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to allocate the destination buffer on the device!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-    return true;
-}
-
-//#include "bcn_common_kernel.h" use this for debugging data to kernel when using BC15
-
-bool COpenCL::RunKernel()
-{
-    //    QUERY_PERFORMANCE("Run Kernel      ");
-
-    // Get a handle to the kernel.
-    m_kernel = clCreateKernel(m_program_encoder, "CMP_GPUEncoder", &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to create the kernel!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-    // Create the command queue. with profiling enabled
-    const cl_queue_properties properties[] = {CL_QUEUE_PROPERTIES, CL_QUEUE_PROFILING_ENABLE, 0};
-    m_command_queue                        = clCreateCommandQueueWithProperties(m_context, m_device_id, properties, &m_result);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to create the command queue!\n");
-        return false;
-    }
-
-    //====================================================================================
-
-    // ImageSource
-    m_result = clSetKernelArg(m_kernel, KERNEL_ARG_SOURCE, sizeof(m_device_source_buffer), &m_device_source_buffer);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to set the source kernel argument!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-    //ImageDestination
-    m_result = clSetKernelArg(m_kernel, KERNEL_ARG_DESTINATION, sizeof(m_device_destination_buffer), &m_device_destination_buffer);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to set the destination kernel argument!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-    //SourceInfo
-    m_result = clSetKernelArg(m_kernel, KERNEL_ARG_SOURCEINFO, sizeof(m_Source_Info_buffer), (void*)&m_Source_Info_buffer);
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to set the source info argument!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-#ifdef ENABLE_SVM  // Don not enable unless CMP_GPUEncoder parameters are updated
-    if (m_svmSupport)
-    {
-        if (m_svmData)
-        {
-            /* reserve svm space for CPU update */
-            m_result = clEnqueueSVMMap(m_command_queue,
-                                       CL_TRUE,  //blocking call
-                                       CL_MAP_WRITE_INVALIDATE_REGION,
-                                       m_svmData,
-                                       m_kernel_options->size,
-                                       0,
-                                       NULL,
-                                       NULL);
-
-            m_kernel_options->dataSVM = m_svmData;
-
-            if (!SVMInitCodec(m_kernel_options))
-            {
-                PrintCL("Failed to initialize SVM Encode kernel data!\n");
-                PrintOCLError(m_result);
-                return false;
-            }
-
-            m_result = clEnqueueSVMUnmap(m_command_queue, m_svmData, 0, NULL, NULL);
-
-            // Set appropriate arguments to the kernel
-            m_result = clSetKernelArgSVMPointer(m_kernel, KERNEL_ARG_ENCODE, (void*)(m_svmData));
-            if (m_result != CL_SUCCESS)
-            {
-                PrintCL("Failed to set the SVM Encode kernel argument!\n");
-                PrintOCLError(m_result);
-                return false;
-            }
-        }  // Encode ptr
-        else
-        {
-            PrintCL("Failed to set the SVM Encode kernel argument, invalid pointer!\n");
-            PrintOCLError(m_result);
-            return false;
-        }
+        width_in_blocks = (cl_uint)srcTexture.dwWidth / destTexture.m_nBlockWidth;
     }
     else
-#endif
     {
-        m_Encoder_buffer = clCreateBuffer(m_context, CL_MEM_READ_WRITE, m_kernel_options->size, NULL, &m_result);
-
-        // Set argument for the compress()
-        m_result = clSetKernelArg(m_kernel, KERNEL_ARG_ENCODE, sizeof(m_Encoder_buffer), (void*)&m_Encoder_buffer);
-        if (m_result != CL_SUCCESS)
-        {
-            PrintCL("Failed to set the Encode block argument!\n");
-            PrintOCLError(m_result);
-            return false;
-        }
-
-        // CMP_BC15Options *temp = reinterpret_cast<CMP_BC15Options *>(m_kernel_options->data);
-        // int blocksize = sizeof(CMP_BC15Options);
-
-        m_result = clEnqueueWriteBuffer(m_command_queue, m_Encoder_buffer, CL_TRUE, 0, m_kernel_options->size, (void*)m_kernel_options->data, 0, NULL, NULL);
-        if (m_result != CL_SUCCESS)
-        {
-            PrintCL("Failed to set the Encode block buffer!\n");
-            PrintOCLError(m_result);
-            return false;
-        }
+        return CMP_ERR_GENERIC;
     }
+    if (destTexture.m_nBlockHeight > 0)
+    {
+        height_in_blocks = (cl_uint)srcTexture.dwHeight / destTexture.m_nBlockHeight;
+    }
+    else
+    {
+        return CMP_ERR_GENERIC;
+    }
+    source_info.m_src_height       = srcTexture.dwHeight;
+    source_info.m_src_width        = srcTexture.dwWidth;
+    source_info.m_width_in_blocks  = width_in_blocks;
+    source_info.m_height_in_blocks = height_in_blocks;
+    source_info.m_fquality         = kernelOptions->fquality;
 
-    // Run the kernel.
-    //----------------------------------
-    //# todo: max numbers of blocks to launch on low end GPUs to avoid kernel timeout
-    //int maxblockslaunch = MIN(m_width_in_blocks*m_height_in_blocks, 768 * (int)m_maxComputeUnits);
+
+    cl_program program = compile_program(kernelOptions->srcfile, CLOptions->force_rebuild);
+    cl_context context = _opencl_context;
+    cl_int result = CL_SUCCESS;
+
+    cl_mem device_source_buffer = clCreateBuffer(context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, srcTexture.dwDataSize, srcTexture.pData, &result);
+    cl_mem source_info_buffer   = clCreateBuffer(context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, sizeof(Source_Info), &source_info, &result);
+    cl_mem destination_buffer   = clCreateBuffer(context, CL_MEM_WRITE_ONLY, destTexture.dwDataSize, nullptr, &result);
+
+    cl_kernel kernel = clCreateKernel(program, "CMP_GPUEncoder", &result);
+
+    result = clSetKernelArg(kernel, KERNEL_ARG_SOURCE, sizeof(device_source_buffer), &device_source_buffer);
+    result = clSetKernelArg(kernel, KERNEL_ARG_DESTINATION, sizeof(destination_buffer), &destination_buffer);
+    result = clSetKernelArg(kernel, KERNEL_ARG_SOURCEINFO, sizeof(source_info_buffer), &source_info_buffer);
+
+    cl_command_queue command_queue = get_command_queue();
+
+    cl_mem encoder_buffer = clCreateBuffer(context, CL_MEM_READ_WRITE | CL_MEM_COPY_HOST_PTR, kernelOptions->size, kernelOptions->data, &result);
+
+    result = clSetKernelArg(kernel, KERNEL_ARG_ENCODE, sizeof(encoder_buffer), &encoder_buffer);
 
     size_t local_work_size[]  = {8, 8};
     size_t global_work_size[] = {8, 8};
 
-    // Check for smal images < 64 width x 64 height in pixels
-    if (m_width_in_blocks >= 8)
+    // Check for images < 64x64
+    if (width_in_blocks >= 8)
     {
-        global_work_size[0] = ((m_width_in_blocks + local_work_size[0] - 1) / local_work_size[0]) * local_work_size[0];
+        global_work_size[0] = ((width_in_blocks + local_work_size[0] - 1) / local_work_size[0]) * local_work_size[0];
     }
     else
     {
         local_work_size[0]  = 1;
-        global_work_size[0] = m_width_in_blocks;
+        global_work_size[0] = width_in_blocks;
     }
-
-    if (m_height_in_blocks >= 8)
+    if (height_in_blocks >= 8)
     {
-        global_work_size[1] = ((m_height_in_blocks + local_work_size[1] - 1) / local_work_size[1]) * local_work_size[1];
+        global_work_size[1] = ((height_in_blocks + local_work_size[1] - 1) / local_work_size[1]) * local_work_size[1];
     }
     else
     {
         local_work_size[1]  = 1;
-        global_work_size[1] = m_height_in_blocks;
+        global_work_size[1] = height_in_blocks;
     }
 
-#ifdef USE_CPU_PERFORMANCE_COUNTERS
-    cpu_timer cputimer;
-    cputimer.Start(0);
-#else
-    cl_event cl_perf_event = NULL;
-#endif
+    result = clEnqueueNDRangeKernel(command_queue, kernel, 2, nullptr, global_work_size, local_work_size, 0, nullptr, nullptr);
+    result = clEnqueueReadBuffer(command_queue, destination_buffer, CL_FALSE, 0, destTexture.dwDataSize, destTexture.pData, 0, nullptr, nullptr);
+    result = clFinish(command_queue);
 
-    m_result = clEnqueueNDRangeKernel(m_command_queue,
-                                      m_kernel,
-                                      2,
-                                      NULL,
-                                      global_work_size,
-                                      local_work_size,
-                                      0,
-                                      NULL,
-#ifdef USE_CPU_PERFORMANCE_COUNTERS
-                                      NULL
-#else
-                                      m_getPerfStats ? &cl_perf_event : NULL
-#endif
-    );
 
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to launch the kernel!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
+    release_command_queue(command_queue);
 
-    // Wait until all queued commands have been processed and completed.
-    if (m_getPerfStats)
-        m_result = clFinish(m_command_queue);
+    clReleaseKernel(kernel);
 
-#ifdef USE_CPU_PERFORMANCE_COUNTERS
-    cputimer.Stop(0);
-    m_computeShaderElapsedMS = cputimer.GetTimeMS(0);
-#endif
+    clReleaseMemObject(device_source_buffer);
+    clReleaseMemObject(source_info_buffer);
+    clReleaseMemObject(destination_buffer);
+    clReleaseMemObject(encoder_buffer);
 
-    // Check if performance event has been set and valid
-    if (m_getPerfStats &&
-#ifdef USE_CPU_PERFORMANCE_COUNTERS
-        (m_computeShaderElapsedMS > 0) &&
-#else
-        cl_perf_event &&
-#endif
-        (m_result == CL_SUCCESS))
-    {
-#ifdef USE_CPU_PERFORMANCE_COUNTERS
-#else
-        // Get the event data
-        cl_ulong start      = 0;
-        cl_ulong end        = 0;
-        cl_ulong nspercount = 1;
-
-        m_result = clGetEventProfilingInfo(cl_perf_event, CL_PROFILING_COMMAND_START, sizeof(cl_ulong), &start, NULL);
-
-        if (m_result == CL_SUCCESS)
-            m_result = clGetEventProfilingInfo(cl_perf_event, CL_PROFILING_COMMAND_END, sizeof(cl_ulong), &end, NULL);
-
-        // Get the number of nanoseconds per count
-        cl_ulong resolution;
-        if (m_result == CL_SUCCESS)
-            m_result = clGetDeviceInfo(m_device_id, CL_DEVICE_PROFILING_TIMER_RESOLUTION, sizeof(cl_ulong), &resolution, NULL);
-
-        if (m_result == CL_SUCCESS)
-            m_result = clReleaseEvent(cl_perf_event);
-
-        if (m_result != CL_SUCCESS)
-        {
-            PrintCL("Failed clReleaseEvent!\n");
-            PrintOCLError(m_result);
-            return false;
-        }
-
-        // counters are in nano second incriments 1e-9f Convert
-        m_num_blocks = m_height_in_blocks * m_width_in_blocks;
-        if (m_num_blocks == 0)
-            m_num_blocks = 1;
-        float nanoSeconds = (float)(end - start);
-        // Convert nanosec to ms divide by 1e6f
-        m_computeShaderElapsedMS = nanoSeconds / 1e6f;
-        // time to process a single block (4x4) which is 16 texels
-        m_computeShaderElapsedMS = m_computeShaderElapsedMS / (float)m_num_blocks;
-#endif
-        if (m_computeShaderElapsedMS > 0)
-        {
-            float ElapsedSeconds      = m_computeShaderElapsedMS / 1E3f;
-            float ElapsedSecondsPerTx = ElapsedSeconds / 16;
-            float TxPerSec            = 1 / ElapsedSecondsPerTx;
-            // time to process a 1M texels in a second
-            m_CmpMTxPerSec = TxPerSec / 1E6f;
-        }
-        else
-            m_CmpMTxPerSec = 0;
-    }
-
-    return true;
-}
-
-bool COpenCL::GetResults()
-{
-    //    QUERY_PERFORMANCE("Get Results     ");
-
-    // Copy the results from device to host memory.
-    m_result = clEnqueueReadBuffer(m_command_queue, m_device_destination_buffer, true, 0, m_destination_size, p_destination, 0, NULL, NULL);
-
-    if (m_result != CL_SUCCESS)
-    {
-        PrintCL("Failed to copy the results from the device!\n");
-        PrintOCLError(m_result);
-        return false;
-    }
-
-    return true;
-}
-
-float COpenCL::GetProcessElapsedTimeMS()
-{
-    return m_computeShaderElapsedMS;
-}
-
-float COpenCL::GetMTxPerSec()
-{
-    return m_CmpMTxPerSec;
-}
-
-int COpenCL::GetBlockSize()
-{
-    return m_num_blocks;
-}
-
-int COpenCL::GetMaxUCores()
-{
-    return m_maxUCores;
-}
-
-const char* COpenCL::GetDeviceName()
-{
-    return m_deviceName.c_str();
-}
-
-const char* COpenCL::GetVersion()
-{
-    return m_version.c_str();
-}
-
-CMP_ERROR COpenCL::Compress(KernelOptions* KernelOptions, MipSet& srcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions)
-{
-    bool newFormat = false;
-    if (m_codecFormat != destTexture.m_format)
-    {
-        m_codecFormat = destTexture.m_format;
-        newFormat     = true;
-    }
-
-    if (m_codecFormat == CMP_FORMAT_Unknown)
-    {
-        // dont know how to progress this destination
-        return (CMP_ERR_GENERIC);
-    }
-
-    m_source_file = KernelOptions->srcfile;
-    if (m_source_file.length() == 0)
-        return CMP_ERR_NOSHADER_CODE_DEFINED;
-
-    m_getPerfStats = KernelOptions->getPerfStats && (destTexture.m_nIterations < 1);
-
-    m_kernel_options->data    = KernelOptions->data;
-    m_kernel_options->size    = KernelOptions->size;
-    m_kernel_options->format  = KernelOptions->format;
-    m_kernel_options->dataSVM = KernelOptions->dataSVM;
-    ;
-
-    m_source_buffer_size = srcTexture.dwDataSize;
-
-    p_destination      = destTexture.pData;
-    m_destination_size = destTexture.dwDataSize;
-
-    if (destTexture.m_nBlockWidth > 0)
-        m_width_in_blocks = (cl_uint)srcTexture.dwWidth / destTexture.m_nBlockWidth;
-    else
-    {
-        return CMP_ERR_GENERIC;
-    }
-
-    if (destTexture.m_nBlockHeight > 0)
-        m_height_in_blocks = (cl_uint)srcTexture.dwHeight / destTexture.m_nBlockHeight;
-    else
-    {
-        return CMP_ERR_GENERIC;
-    }
-
-    m_psource                       = (CMP_Vec4uc*)srcTexture.pData;
-    m_SourceInfo.m_src_height       = srcTexture.dwHeight;
-    m_SourceInfo.m_src_width        = srcTexture.dwWidth;
-    m_SourceInfo.m_width_in_blocks  = m_width_in_blocks;
-    m_SourceInfo.m_height_in_blocks = m_height_in_blocks;
-    m_SourceInfo.m_fquality         = KernelOptions->fquality;
-
-    // Using OpenCL - Setit up and call the kernel function
-    bool ok = true;
-
-    // check for first time use on host device
-    if (!m_initDeviceOk)
-    {
-        if (GetPlatformID() == false)
-            ok = false;
-        if (ok && (SearchForGPU() == false))
-            ok = false;
-        if (ok && (GetDeviceInfo() == false))
-            ok = false;
-        if (ok && (CreateContext() == false))
-            ok = false;
-        m_initDeviceOk = ok;
-    }
-    if (m_programRun)
-    {
-        CleanUpKernelAndIOBuffers();
-        if (newFormat)
-            CleanUpProgramEncoder();
-        m_programRun = false;
-    }
-    if (newFormat)
-    {
-        if (ok && (CreateProgramEncoder() == false))
-            ok = false;
-    }
-    if (ok && (CreateIOBuffers() == false))
-        ok = false;
-    if (ok && (RunKernel() == false))
-        ok = false;
-    if (ok && (GetResults() == false))
-        ok = false;
-
-    if (ok)
-    {
-        m_programRun = true;
-        return CMP_OK;
-    }
-
-    return (CMP_ERR_GENERIC);
+    return CMP_OK;
 }

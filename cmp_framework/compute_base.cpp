@@ -173,7 +173,7 @@ CMP_ERROR CMP_API CMP_DestroyComputeLibrary(bool forceclose = false)
 
         g_ComputeBase->TC_Close();
         //free(g_ComputeBase);
-        delete g_ComputeBase;
+        //delete g_ComputeBase;
         g_ComputeBase = NULL;
     }
 

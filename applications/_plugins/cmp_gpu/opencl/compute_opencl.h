@@ -35,7 +35,12 @@
 #include "cpu_timing.h"
 #include "textureio.h"
 #include "crc32.h"
+#include "cmp_fileio.h"
 #include "cmp_math_common.h"
+
+#include <map>
+#include <mutex>
+#include <string>
 
 #define MAX_PLATFORMS 4
 
@@ -54,9 +59,9 @@ struct OpenCLBinary_Header
 class COpenCL : public ComputeBase
 {
 public:
-    COpenCL(void* kerneloptions);
-    COpenCL(ComputeOptions CLOptions);
+    COpenCL();
     ~COpenCL();
+
     CMP_ERROR   Compress(KernelOptions* Options, MipSet& SrcTexture, MipSet& destTexture, CMP_Feedback_Proc pFeedback, ComputeOptions* CLOptions);
     void        SetComputeOptions(ComputeOptions* CLOptions);
     float       GetProcessElapsedTimeMS();
@@ -67,89 +72,58 @@ public:
     int         GetMaxUCores();
 
 private:
-    bool       m_initDeviceOk;
-    bool       m_programRun;
-    CMP_FORMAT m_codecFormat;
+    void init_opencl();
 
-    // Performance Info
-    bool  m_getPerfStats;
-    int   m_num_blocks;
-    float m_CmpMTxPerSec;
-    float m_computeShaderElapsedMS;
-
-    // Device Info
-    std::string m_deviceName;
-    std::string m_version;
-    std::string m_driverVersion;
-    cl_uint     m_maxUCores;
-
-    // Internal
-    std::string      m_source_file;
-    cl_uint          m_num_platforms;
-    cl_int           m_result;
-    cl_platform_id   m_platform_ids[MAX_PLATFORMS];
-    cl_platform_id   m_platform_id;
-    cl_device_id     m_device_id;
-    cl_context       m_context;
-    cl_program       m_program_encoder;
-    cl_kernel        m_kernel;
-    cl_mem           m_device_source_buffer;
-    cl_mem           m_device_destination_buffer;
-    cl_mem           m_Source_Info_buffer;
-    cl_mem           m_Encoder_buffer;
-    cl_command_queue m_command_queue;
-    size_t           m_destination_size;
-    size_t           m_source_buffer_size;
-    cl_uint          m_width_in_blocks;
-    cl_uint          m_height_in_blocks;
-
-    // from NV code
-    // cl_int          m_blocksPerLaunch;
-    cl_int m_blocks;
-
-    // Options that users can override or add
-    bool m_force_rebuild;
-
-    Source_Info m_SourceInfo;
-    bool        m_svmSupport;
-    void*       m_svmData;
-
-    // OpenCL file (Binary or Source)
-    char m_compile_options[256];
-
-    union
+    cl_program compile_program(const std::string& path, bool force_rebuild = false);
+    cl_command_queue get_command_queue()
     {
-        char*          buffer;
-        unsigned char* ubuffer;
-    } p_program;
+        std::lock_guard<std::mutex> lock(_command_queues_mutex);
+        
+        if (_command_queues.size() != 0)
+        {
+            cl_command_queue queue = _command_queues.back();
+            _command_queues.pop_back();
+            return queue;
+        }
 
-    size_t m_program_size;
-    bool   m_isBinary;
-    long   m_sourcefile_CRC32;
-    float  ocl_time_device = 0;
+        const cl_queue_properties queue_props[] = {0};
+        cl_int result = CL_SUCCESS;
+        cl_command_queue command_queue = clCreateCommandQueueWithProperties(_opencl_context, _device_id, queue_props, &result);
 
-    long file_size(FILE* p_file);
-    bool load_file();
+        return command_queue;
+    }
+    void release_command_queue(cl_command_queue queue)
+    {
+        std::lock_guard<std::mutex> lock(_command_queues_mutex);
+        _command_queues.push_back(queue);
+    }
 
-    // Cache file for the compiled kernel binary, keyed on the device and driver it was built for.
-    std::string BinaryCacheFilePath() const;
+    std::string binary_cache_file_path(const std::string& path) const
+    {
+        CRC32 device_details_crc;
+        device_details_crc.ProcessBuffer(_device_name.c_str(), static_cast<int>(_device_name.size()), 1);
+        device_details_crc.ProcessBuffer(_device_vendor.c_str(), static_cast<int>(_device_vendor.size()), 1);
+        device_details_crc.ProcessBuffer(_opencl_version.c_str(), static_cast<int>(_opencl_version.size()), 1);
+        device_details_crc.ProcessBuffer(_driver_version.c_str(), static_cast<int>(_driver_version.size()), 1);
 
-    // Need to fill these
-    CMP_BYTE*   p_destination;
-    CMP_Vec4uc* m_psource;
-    void        Init();
-    bool        GetPlatformID();
-    bool        SearchForGPU();
-    bool        GetDeviceInfo();
-    bool        CreateContext();
-    bool        Create_Program_File();
-    bool        CreateProgramEncoder();
-    bool        CreateIOBuffers();
-    bool        RunKernel();
-    bool        GetResults();
+        unsigned int crc = device_details_crc.GetCRC();
 
-    void CleanUpProgramEncoder();
-    void CleanUpKernelAndIOBuffers();
+        return CMP_GetShaderCacheFilePath(path, "." + std::to_string(crc) + ".cmp");
+    }
+
+    cl_device_id _device_id;
+    cl_context   _opencl_context;
+
+    std::string _device_name;
+    std::string _device_vendor;
+    std::string _opencl_version;
+    std::string _driver_version;
+    cl_uint _num_compute_units;
+
+    std::map<std::string, cl_program> _program_cache;
+    std::mutex _program_cache_mutex;
+    std::vector<cl_command_queue> _command_queues;
+    std::mutex _command_queues_mutex;
 };
 
 #endif

@@ -42,13 +42,13 @@ public:
         m_currentCRC32 = 0xFFFFFFFF;
     }
 
-    void ProcessBuffer(unsigned char* pBuffer, int bufferSize, int stride)
+    void ProcessBuffer(const char* pBuffer, int bufferSize, int stride)
     {
         // Perform the algorithm on each character
         // in the string, using the lookup table values.
         while (bufferSize > 0)
         {
-            m_currentCRC32 = (m_currentCRC32 >> 8) ^ m_crc32Table[(m_currentCRC32 & 0xFF) ^ *pBuffer];
+            m_currentCRC32 = (m_currentCRC32 >> 8) ^ m_crc32Table[((m_currentCRC32 & 0xFF) ^ *pBuffer) & 0xFF];
 
             pBuffer += stride;
             bufferSize -= stride;

@@ -70,10 +70,10 @@ print("\nFetching dependencies from: " + gitRoot + " - using branch: " + gitBran
 ghRoot      = "https://github.com/GPUOpen-Tools/"
 
 # Common lib location
-cmpCommon      = "../thirdparty/"
+cmpCommon      = "./thirdparty/"
 
 # Common lib location from zip folder
-cmpCommonZip   = "../thirdparty/"
+cmpCommonZip   = "./thirdparty/"
 
 # source reviews for use
 #   "https://github.com/opencv/opencv.git"                  : [cmpCommon+"opencv2",     "2.4.9"]

@@ -79,7 +79,10 @@ int Plugin_COpenCL::TC_PluginGetVersion(TC_PluginVersion* pPluginVersion)
 
 int Plugin_COpenCL::TC_Init(void* kernel_options)
 {
-    m_pComputeBase = (ComputeBase*)new COpenCL(kernel_options);
+    if (m_pComputeBase)
+        return 0;
+
+    m_pComputeBase = (ComputeBase*)new COpenCL();
     if (m_pComputeBase == NULL)
         return -1;
     return 0;
